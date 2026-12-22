@@ -51,7 +51,7 @@ footer button{font-size:12px;padding:5px}
 <small>S & E • 06</small><h1 id="title">SUPERCAR 6</h1>
 <div id="result">Vinn lopp. Bygg bilen. Slå bossen!</div>
 <button class="primary" id="career">🏁 KÖR!</button>
-<div class="row"><button id="city">🏙️ Staden</button><button id="level">🐣 Lätt</button></div>
+<button id="city">🏙️ Staden</button>
 <button id="sky" disabled>Framtidsvärlden • låst</button>
 </section>
 <section id="panel" hidden><div id="content"></div><button class="primary" id="back">Tillbaka</button></section>
@@ -71,17 +71,16 @@ g.scale(2,2);
 const cars=[['Regnbågsbil',310,0,'Bra på allt'],['Motorcykel',340,60000,'Snabbast och smal, lätt att köra om med'],['Monstertruck',255,30000,'Kör över husen i staden'],['Lastbil',220,15000,'Knuffar undan bilar på banan'],['Krossaren',330,Infinity,'Bossens bil: tål olja och har längst turbo']];
 const PACE=[1.05,1.10,1.15]; // motståndarnas fart jämfört med din
 const BOLTS=[[.10,-22],[.27,22],[.63,-22]]; // turboblixtar: plats på varvet och fil
-// Svårighetsgrader. time = spelets tempo, pace = motståndarnas fart, crash = fart kvar efter krock,
-// auto = bilen gasar själv på banan, edge = hur långt ut man kan styra.
-const DIFF=[
- {name:'Lätt',icon:'🐣',age:'6–7 år',time:.72,pace:1.05,crash:.7,hearts:5,sky:4800,hunt:7,cops:2,traffic:3.4,auto:true,edge:27,bumps:2,goals:['Vinn','Högst 2 krockar','Gör en volt']},
- {name:'Lagom',icon:'🚗',age:'8–9 år',time:.86,pace:1.06,crash:.58,hearts:4,sky:6700,hunt:10,cops:3,traffic:2.6,auto:false,edge:29,bumps:1,goals:['Vinn','Högst 1 krock','Gör 3 volter']},
- {name:'Svår',icon:'🔥',age:'10 år och uppåt',time:1,pace:1,crash:.45,hearts:3,sky:9600,hunt:12,cops:5,traffic:2.1,auto:false,edge:32,bumps:0,goals:['Vinn','Ingen krock','Gör en dubbelvolt']}];
+// Spelet blir svårare av sig självt ju längre man kommer. START gäller i första loppet, SLUT efter ungefär tre nivåer.
+// time = tempo, crash = fart kvar efter krock, hunt = sekunder i polisjakten, traffic = sekunder mellan bilar i Framtidsvärlden.
+const START={time:.82,crash:.68,hunt:8,cops:2,traffic:3.2,edge:28},SLUT={time:1,crash:.5,hunt:12,cops:5,traffic:2.1,edge:31};
+const SPEED=1.05,SPEEDUP=.05; // motståndarnas fart, och hur mycket den ökar för varje nivå
+const SKY=[4800,6700,9600]; // Framtidsvärlden blir längre varje gång man klarar den
 // En ny figur på taket för varje stjärna.
-const HATS=['♛','⭐','🦖','🚀','🐱','🔥','🦄','🍕','👻','🐸'];
+const HATS=['♛','⭐','🦖','🚀','🐱','🔥','🦄','🍕','👻','🐸','🐙','🌈','🦈','🎩','🤖','🐲','⚽','🍦','🛸','💎'];
 // Karriären. pace = hur snabba motståndarna är, oil = oljefläckar [plats på varvet, fil].
 const RACES=[
- {name:'Solskensloppet',laps:3,pace:.92,prize:2000,oil:[]},
+ {name:'Solskensloppet',laps:3,pace:.89,prize:2000,oil:[]},
  {name:'Kvällskampen',laps:4,pace:1.03,prize:3000,oil:[[.21,-22]]},
  {name:'Nattracet',laps:5,pace:1.08,prize:4000,oil:[[.21,-22],[.64,20]]},
  {name:'Kung Krasch',laps:5,pace:1.25,prize:6000,oil:[],boss:true}];
@@ -92,16 +91,30 @@ const PARTS=[['Motor','🏎️ Snabbare'],['Turbo','🔥 Längre turbo'],['Däck
 const COST=[1000,3000,6000,12000,20000];
 let saved=true;
 function read(key){try{return Math.max(0,Number(localStorage.getItem('supercar_'+key))||0)}catch{saved=false;return 0}}
-let bank=read('bank'),money=read('wallet'),unlocked=!!read('future'),vehicle=Math.min(4,Math.floor(read('vehicle'))),owned=read('owned')||(1|1<<vehicle),muted=!!read('mute'),stars=read('stars'),diff=Math.min(2,read('level')-1),follow=read('camera')!==1,hat=read('hat'),bests=[read('best0'),read('best1'),read('best2')||read('best')],fails={},boss=!!read('boss');
+let bank=read('bank'),money=read('wallet'),unlocked=!!read('future'),vehicle=Math.min(4,Math.floor(read('vehicle'))),owned=read('owned')||(1|1<<vehicle),muted=!!read('mute'),stars=read('stars'),round=Math.max(1,read('round')),beaten=read('beaten')||read('boss'),skyWins=read('skywins'),dry={},figures=read('figures')||[...read('stars').toString(2)].filter(c=>c==='1').length,follow=read('camera')!==1,hat=read('hat'),bests=[read('best0'),read('best1'),read('best2')||read('best')],fails={},boss=!!read('boss');
 let levels=cars.map((_,i)=>String(read('up'+i)).padStart(4,'0').slice(-4).split('').map(n=>Math.min(5,+n||0)));
 if(!(owned>>vehicle&1))vehicle=0;
-const D=()=>DIFF[Math.max(0,diff)],level=i=>levels[vehicle][i],spin=()=>.55-.03*level(3);
+// Räknar ut hur svårt nästa lopp ska vara.
+function setRules(m,which){
+ let i=RACES.indexOf(which),step=m==='sky'?skyWins*3:(round-1)*4+(m==='race'&&i>=0?i:Math.min(3,starCount()>>1)),k=Math.min(1,step/11);
+ rules={soft:k<.25?0:k<.6?1:2,pace:SPEED*(1+SPEEDUP*(Math.min(round,6)-1)),hearts:5-Math.min(2,skyWins),sky:SKY[Math.min(2,skyWins)]};
+ for(let q in START)rules[q]=START[q]+(SLUT[q]-START[q])*k;
+ rules.cops=Math.round(rules.cops);rules.hunt=Math.round(rules.hunt);
+ // Stjärnornas krav: högst så många krockar, och så många volter (0 = dubbelvolt).
+ rules.bumps=round>1?[1,1,0][i]:[2,1,0][i];rules.flips=round>1?[2,0,0][i]:[1,2,0][i];
+ // Har man kört flera gånger utan ny stjärna blir kraven snällare.
+ let stuck=dry[which.name]||0;
+ rules.bumps+=stuck>>1;if(stuck>2)rules.flips=stuck>5?1:rules.flips===1?1:2;
+ rules.goals=['Vinn',rules.bumps?'Högst '+rules.bumps+(rules.bumps>1?' krockar':' krock'):'Ingen krock',rules.flips?'Gör '+(rules.flips>1?rules.flips+' volter':'en volt'):'Gör en dubbelvolt']
+}
+let rules;
+const D=()=>rules,level=i=>levels[vehicle][i],spin=()=>.55-.03*level(3);
 function save(){
- try{for(let [k,v] of Object.entries({bank,wallet:money,future:+unlocked,vehicle,owned,level:diff+1,camera:follow?0:1,hat,best0:bests[0],best1:bests[1],best2:bests[2],mute:+muted,stars,boss:+boss,...Object.fromEntries(levels.map((l,i)=>['up'+i,+l.join('')]))}))localStorage.setItem('supercar_'+k,v)}
+ try{for(let [k,v] of Object.entries({bank,wallet:money,future:+unlocked,vehicle,owned,round,beaten,skywins:skyWins,figures,camera:follow?0:1,hat,best0:bests[0],best1:bests[1],best2:bests[2],mute:+muted,stars,boss:+boss,...Object.fromEntries(levels.map((l,i)=>['up'+i,+l.join('')]))}))localStorage.setItem('supercar_'+k,v)}
  catch{saved=false}
  $('cash').textContent=money.toLocaleString('sv-SE')+' kr'+(saved?'':' • sparas ej');
  $('sky').disabled=!unlocked;
- $('sky').textContent=(unlocked?'🚀':'🔒')+' Framtidsvärlden';$('level').textContent=D().icon+' '+D().name;
+ $('sky').textContent=(unlocked?'🚀':'🔒')+' Framtidsvärlden';
 }
 function message(s){$('message').textContent=s}
 // Läser upp det viktigaste för den som inte läser själv än. Bara om mobilen har en svensk röst.
@@ -244,15 +257,15 @@ function siren(x,y,angle,rainbow=true,tank=false){
  g.restore()
 }
 function start(m,n=4,which=FREE){
- release();event=which;oils=which.oil.map(([at,lane])=>({at,lane}));lastRamp='';mode=m;laps=n;clock=0;paused=false;
+ release();event=which;setRules(m,which);oils=which.oil.map(([at,lane])=>({at,lane}));lastRamp='';mode=m;laps=n;clock=0;paused=false;
  $('menu').hidden=true;$('panel').hidden=true;
  p={ready:0,again:false,crashes:0,double:false,slip:0,paid:money+bank,took:[],boosting:false,fuel:1,empty:false,wait:m==='race'?2.4:0,hearts:D().hearts,volts:0,bump:0,safe:0,count:0,speed:0,progress:0,lane:0,air:0,z:0,roll:0,glide:false};
- opponents=(which.boss?[1]:PACE).map((k,i)=>({boss:!!which.boss,oilTime:3,burst:0,passed:false,speed:0,pace:cars[vehicle][1]*k*which.pace*D().pace*(1-Math.min(.15,.03*(fails[which.name]||0))),progress:.05*(i+1),lane:[-20,20,0][i],want:[-20,20,0][i],color:['#ffbd2e','#5cecff','#ff679a'][i]}));
+ opponents=(which.boss?[1]:PACE).map((k,i)=>({boss:!!which.boss,oilTime:3,burst:0,passed:false,speed:0,pace:cars[vehicle][1]*k*which.pace*D().pace*(1-Math.min(.24,.05*(fails[which.name]||0))),progress:.05*(i+1),lane:[-20,20,0][i],want:[-20,20,0][i],color:['#ffbd2e','#5cecff','#ff679a'][i]}));
  police=[];patrol=null;stage=x=y=a=drift=storm=shield=hunt=0;goal=[0,-210];
  dist=chase=nextCar=0;signal=375;traffic=[{x:134,d:170,v:66},{x:306,d:290,v:79}];gap=0;light=true;
  $('turbo').disabled=$('fly').disabled=m==='sky';
  $('party').innerHTML='';playing(true);cam=0;
- tell(m==='sky'?'Stanna på rött! Kör på grönt!':m==='city'?'Kör till den blå rampen!':which.boss?'Kung Krasch: Ingen kör om MIG!':D().auto?'Bilen gasar själv. Du styr!':'Kör om alla! Ta blixtarna!')
+ tell(m==='sky'?'Stanna på rött! Kör på grönt!':m==='city'?'Kör till den blå rampen!':which.boss?'Kung Krasch: Ingen kör om MIG!':'Kör om alla! Ta blixtarna!')
 }
 function jump(t,glide){Object.assign(p,{air:t,duration:t,glide,roll:0,count:0});tone(240,720,.3,'sine',.09);p.again=false;if(p.ready>0){p.ready=0;volt()}}
 function flight(dt){
@@ -265,8 +278,8 @@ function flight(dt){
  }}
  if(!p.air){
  if(p.roll){
- if(diff<1)message('Nästan! Gör volten lite tidigare.');
- else{p.speed*=diff===1?.6:.35;p.crashes++;crash();message('Oj! Gör volten tidigare!')}
+ if(!D().soft)message('Nästan! Gör volten lite tidigare.');
+ else{p.speed*=D().soft===1?.6:.35;p.crashes++;crash();message('Oj! Gör volten tidigare!')}
  }
  p.z=p.roll=0;p.glide=false
  }
@@ -307,7 +320,7 @@ function race(dt){
  else{o.speed*=.5;p.speed*=Math.max(D().crash,.85);message('Aj! Någon körde på dig!')}
  }}
  for(let mark of [.37,.70])if(Math.floor(old-mark)<Math.floor(p.progress-mark))jump(mark===.37?.82:1.15,mark===.70);
- if(diff>0&&event!==RACES[0]&&!event.boss&&old<laps*.5&&p.progress>=laps*.5&&Math.random()<.8){patrol=p.progress-.14;p.patrolTime=0;tell('Polisen kommer! TURBO!')}
+ if((round>1||event===RACES[2]||event===FREE)&&!event.boss&&old<laps*.5&&p.progress>=laps*.5&&Math.random()<.8){patrol=p.progress-.14;p.patrolTime=0;tell('Polisen kommer! TURBO!')}
  if(patrol!==null){
  patrol+=cars[vehicle][1]*1.17*dt/1250;p.patrolTime+=dt;
  if(patrol>p.progress-.028){p.speed*=Math.max(.5,D().crash);patrol=null;p.crashes++;crash();message('Polisen hann ikapp!')}
@@ -325,7 +338,7 @@ function bossTricks(o,dt){
  if(behind>0&&behind<.12)o.want=clamp(p.lane,-22,22);
  if(o.lap!==Math.floor(o.progress)&&part>.45){o.lap=Math.floor(o.progress);o.burst=.9;tell('Kung Krasch: TURBOOO!')}
  if(behind>.03&&behind<.2&&o.oilTime<0){
- o.oilTime=diff<1?4:2.6;oils.push({at:((o.progress-.012)%1+1)%1,lane:o.lane});if(oils.length>3)oils.shift();
+ o.oilTime=D().soft?2.6:4;oils.push({at:((o.progress-.012)%1+1)%1,lane:o.lane});if(oils.length>3)oils.shift();
  tell('Kung Krasch: Smaka på olja!')
  }
  if(behind<-.03&&!o.passed){o.passed=true;tell('Kung Krasch: Va?! Kom tillbaka!')}
@@ -334,17 +347,19 @@ function bossTricks(o,dt){
 // Efter målgång: pengar, stjärnor och nästa mål.
 function finishRace(rank){
  let e=event,i=RACES.indexOf(e),first=rank===1,extra='',row='',again=()=>start('race',e.laps,e),next=null,nextName='';
- let prize=Math.round(e.prize*[0,1,.7,.5,.4][e.boss&&rank>1?3:rank]/50)*50;
+ let prize=Math.round(e.prize*(1+.5*(round-1))*[0,1,.7,.5,.4][e.boss&&rank>1?3:rank]/50)*50;
  if(i>=0&&!e.boss){
- let before=starCount(),got=[first,p.crashes<=D().bumps&&rank<4,diff===2?p.double:p.volts>=(diff===1?3:1)],had=stars>>i*3&7,now=had|got.reduce((m,v,k)=>m|(v?1<<k:0),0),fresh=[0,1,2].filter(k=>(now&~had)>>k&1).length;
- stars|=now<<i*3;prize+=fresh*1000;fails[e.name]=first?0:(fails[e.name]||0)+1;
+ let before=figures,got=[first,p.crashes<=D().bumps&&rank<4,D().flips?p.volts>=D().flips:p.double],had=stars>>i*3&7,now=had|got.reduce((m,v,k)=>m|(v?1<<k:0),0),fresh=[0,1,2].filter(k=>(now&~had)>>k&1).length;
+ stars|=now<<i*3;prize+=fresh*1000;dry[e.name]=fresh||now===7?0:(dry[e.name]||0)+1;fails[e.name]=first?0:(fails[e.name]||0)+1;
  row='<div class="star big">'+starRow(now)+'</div><p class="tight">'+D().goals.map((s,k)=>'<span class="'+(now>>k&1?'own':'dim')+'">'+(now>>k&1?'✓ ':'○ ')+s+'</span>').join(' · ')+'</p>';
- if(fresh){hat=starCount();row+='<p class="tight">Ny figur på taket: <span style="font-size:28px">'+HATS.slice(before+1,hat+1).join(' ')+'</span></p>'}
- if(fresh||first)party(fresh?HATS.slice(before+1,hat+1).concat('⭐'):['🎉','⭐'])
+ if(fresh)figures=Math.min(HATS.length-1,figures+fresh);
+ if(figures>before){hat=figures;row+='<p class="tight">Ny figur på taket: <span style="font-size:28px">'+HATS.slice(before+1,hat+1).join(' ')+'</span></p>'}
+ if(fresh||first)party(figures>before?HATS.slice(before+1,hat+1).concat('⭐'):['🎉','⭐'])
  }
  if(e.boss&&first){
  if(!boss){boss=true;owned|=16;prize+=25000;row='<div class="big">🏆</div><p><strong>Du fick bossens bil!</strong></p><button id="useboss">🚗 Kör Krossaren</button>'}
- else row='<div class="big">🏆</div><p>Kungen föll igen!</p>'
+ else{if(beaten<round)prize+=10000;row='<div class="big">🏆</div><p>Kungen föll igen!</p>'}
+ beaten=Math.max(beaten,round);next=nextRound;nextName='⬆️ Nivå '+(round+1);
  party(['🏆','🎉','⭐','👑'])}else if(e.boss){fails[e.name]=(fails[e.name]||0)+1;row='<p>Bra kört! Bygg bilen starkare och försök igen.</p>'}
  win(prize,'Mål!');
  let title=e.boss?(first?'DU SLOG BOSSEN!':'NÄSTAN!'):first?'DU VANN!':'PLATS '+rank,total=money+bank-p.paid;
@@ -366,21 +381,19 @@ function results(title,html,again,next,nextName){
  $('again').onclick=again;$('shopnow').onclick=garage;if(next)$('next').onclick=next
 }
 function career(){
- if(diff<0){levelPanel(career);return}
- panel('<h2>Välj lopp</h2><p class="tight"><span class="star">★</span> '+starCount()+' av '+BOSS_STARS+' till bossen</p><div class="bar"><i style="width:'+Math.min(100,starCount()/BOSS_STARS*100)+'%"></i></div>'+RACES.map((e,i)=>{
+ let up=beaten>=round;
+ panel('<h2>Nivå '+round+'</h2>'+(up?'<button class="primary pick" id="up">⬆️ Till nivå '+(round+1)+'</button>':'')+'<p class="tight"><span class="star">★</span> '+starCount()+' av '+BOSS_STARS+' till bossen</p><div class="bar"><i style="width:'+Math.min(100,starCount()/BOSS_STARS*100)+'%"></i></div>'+RACES.map((e,i)=>{
  let open=e.boss?bossOpen():i===0||stars>>(i-1)*3&1;
- return '<button id="race'+i+'" class="'+(e.boss?'boss ':'')+(open?'':'dim')+'">'+(open?'':'🔒 ')+(e.boss?'♛ BOSS: ':i+1+'. ')+e.name+(e.boss?(boss?' 🏆':''):' <span class="star">'+starRow(stars>>i*3&7)+'</span>')+'<small>'+e.laps+' varv · vinst '+kr(e.prize)+(e.boss&&!boss?' + hans bil':'')+'</small></button>'}).join('')+'<button id="race4">Fritt lopp<small>10 varv · vinst '+kr(FREE.prize)+'</small></button><p id="shop"></p>');
+ return '<button id="race'+i+'" class="'+(e.boss?'boss ':'')+(open?'':'dim')+'">'+(open?'':'🔒 ')+(e.boss?'♛ BOSS: ':i+1+'. ')+e.name+(e.boss?(up?' 🏆':''):' <span class="star">'+starRow(stars>>i*3&7)+'</span>')+'<small>'+e.laps+' varv · vinst '+kr(e.prize*(1+.5*(round-1)))+(e.boss&&!boss?' + hans bil':'')+'</small></button>'}).join('')+'<button id="race4">Fritt lopp<small>10 varv · vinst '+kr(FREE.prize)+'</small></button><p id="shop"></p>');
+ if(up)$('up').onclick=nextRound;
  RACES.forEach((e,i)=>$('race'+i).onclick=()=>{
  if(e.boss?!bossOpen():i&&!(stars>>(i-1)*3&1)){$('shop').textContent=e.boss?'Vinn alla tre loppen och samla '+BOSS_STARS+' stjärnor.':'Vinn loppet innan först.';return}
  start('race',e.laps,e)
  });
  $('race4').onclick=()=>start('race',FREE.laps,FREE)
 }
-function levelPanel(then){
- panel('<h2>Hur svårt?</h2>'+DIFF.map((d,i)=>'<button class="pick'+(i===diff?' primary':'')+'" id="level'+i+'">'+d.icon+' '+d.name+'<small'+(i===diff?' style="color:#031d23"':'')+'>'+d.age+(d.auto?' · bilen gasar själv':'')+'</small></button>').join('')+'<button id="camera">🎥 Kamera: '+(follow?'följer bilen':'hela banan')+'</button><p>Du kan byta när du vill. Allt du har vunnit är kvar.</p>');
- DIFF.forEach((_,i)=>$('level'+i).onclick=()=>{diff=i;fails={};save();then()});
- $('camera').onclick=()=>{follow=!follow;save();levelPanel(then)}
-}
+// Efter bossen: nya stjärnor att ta, snabbare motståndare och större vinster. Bil, pengar och figurer är kvar.
+function nextRound(){round++;stars=0;fails={};dry={};save();career();party(['⬆️','⭐','🎉']);say('Nivå '+round+'!')}
 function pausePanel(){
  let again=mode==='race'?(e=>()=>start('race',e.laps,e))(event):(m=>()=>start(m))(mode);
  panel('<h2>PAUS</h2><button class="primary pick" id="resume">▶ Fortsätt</button><button class="pick" id="restart">🔁 Börja om</button><button class="pick" id="quit">🏠 Meny</button><button id="camera">🎥 Kamera: '+(follow?'följer bilen':'hela banan')+'</button>');
@@ -408,6 +421,7 @@ function drawRace(){
  for(let o of opponents){let q=point(o.progress);ring(q.x,q.y,13,o.boss?'#ff3158':o.color,26)}
  let q=point(p.progress);ring(q.x,q.y,18,'#fff',36);g.restore()
  }
+ if(p.wait>0&&event!==FREE&&!event.boss){rect(70,382,300,84,'#0b1528e0');D().goals.forEach((t,k)=>label('★ '+t,220,406+k*25,18,'#ffdc67'))}
  if(p.wait>0)label(Math.ceil(p.wait/.8),220,follow?190:CY+100,follow?130:84,'#ffdc54')
 }
 // Stadens kartkoordinater används även för kollisioner och vägvisning.
@@ -436,7 +450,7 @@ function guide(){
 function city(dt){
  a+=steer*dt*(2.15+drift*1.3); // svänger snävare ju längre man driftar
  let snap=Math.round(a/(Math.PI/2))*Math.PI/2;
- if(!steer&&Math.abs(a-snap)<(diff<1?.6:.32))a+=(snap-a)*Math.min(1,dt*10);
+ if(!steer&&Math.abs(a-snap)<(D().soft?.32:.6))a+=(snap-a)*Math.min(1,dt*10);
  x+=Math.sin(a)*p.speed*dt;y-=Math.cos(a)*p.speed*dt;
  let dx=x-grid(x),dy=y-grid(y);
  if(Math.abs(dx)>53&&Math.abs(dy)>53&&!p.air)p.speed*=Math.pow(.984,dt*60);
@@ -556,7 +570,7 @@ function sky(dt){
  for(let lead of traffic)if(lead.x===t.x&&lead.d>t.d)limit=Math.min(limit,lead.d-54);
  t.d=Math.max(t.d,Math.min(limit,t.d+t.v*dt));
  if(Math.abs(t.d-dist)<38&&Math.abs(t.x-220-x)<26&&!shield){
- p.speed*=diff<1?.6:.3;shield=1;gap-=diff<1?6:18;crash();t.d+=68;message('Krock! Styr runt!')
+ p.speed*=D().soft?.3:.6;shield=1;gap-=D().soft?18:6;crash();t.d+=68;message('Krock! Styr runt!')
  }}
  traffic=traffic.filter(t=>t.d>dist-210&&t.d<dist+820);
  if(chase){
@@ -568,10 +582,11 @@ function sky(dt){
  tell('Polisen tog dig! Försök igen!')}
  }
  if(dist>=D().sky){
- let i=Math.max(0,diff),record=!bests[i]||clock<bests[i];if(record)bests[i]=Math.round(clock*10)/10;
+ let i=Math.min(2,skyWins),record=!bests[i]||clock<bests[i];if(record)bests[i]=Math.round(clock*10)/10;
  win(5000,'Framtidsmålet!');
  let title=record?'NYTT REKORD!':'I MÅL!',text='Tid '+clock.toFixed(1).replace('.',',')+' s · Bästa '+String(bests[i]).replace('.',',')+' s';
- party(['🚀','🎉','⭐']);menu(title,text);results(title,'<p>'+text+'<br>Du tjänade <strong class="own">'+kr(money+bank-p.paid)+'</strong></p>',()=>start('sky'));return
+ skyWins++;save();if(i<2)text+='<br>Nästa gång är banan längre!';
+ party(['🚀','🎉','⭐']);menu(title,'Bra kört!');results(title,'<p>'+text+'<br>Du tjänade <strong class="own">'+kr(money+bank-p.paid)+'</strong></p>',()=>start('sky'));return
  }
  $('lap').textContent='❤️'.repeat(p.hearts)+'🖤'.repeat(D().hearts-p.hearts);
  $('rank').textContent=chase?'Försprång '+Math.floor(gap)+' %':Math.floor(dist)+' / '+D().sky+' m'
@@ -615,7 +630,7 @@ function release(){
  gas=turbo=brake=false;steer=0;arrows={};fingers.clear();$('wheel').style.transform='';
  for(let el of document.querySelectorAll('.pressed'))el.classList.remove('pressed')
 }
-function menu(title='SUPERCAR 6',result=boss?'Du är kung! Har du alla stjärnor?':'Vinn lopp. Bygg bilen. Slå bossen!'){
+function menu(title='SUPERCAR 6',result=boss?'Nivå '+round+'. Hur långt kommer du?':'Vinn lopp. Bygg bilen. Slå bossen!'){
  release();paused=false;mode='menu';playing(false);$('menu').hidden=false;$('panel').hidden=true;
  $('title').textContent=title;$('result').textContent=result;
  $('lap').textContent='S & E';$('rank').textContent='';$('speed').textContent='';
@@ -630,14 +645,14 @@ function vault(){
 }
 function garage(){
  $('party').innerHTML='';
- panel('<h2>Garage</h2><p class="tight">💰 '+kr(money+bank)+'</p><div class="grid">'+PARTS.map(([name,info],i)=>{let n=level(i);return '<button id="part'+i+'">'+name+' <span class="own">'+'▮'.repeat(n)+'▯'.repeat(5-n)+'</span><small>'+info+'<br>'+(n<5?kr(COST[n]):'MAX')+'</small></button>'}).join('')+'</div><p id="shop" class="tight"></p><p class="tight"><strong>Figur på taket</strong><br>En ny för varje stjärna</p><div class="hats">'+HATS.map((h,i)=>'<button id="hat'+i+'"'+(i===hat?' class="on"':'')+'>'+(i<=starCount()?h:'🔒')+'</button>').join('')+'</div><p><strong>Bilar</strong></p>'+cars.map(([name,v,price,perk],i)=>'<button id="car'+i+'">'+(i===vehicle?'✓ ':'')+name+' · '+v+' km/h'+(owned>>i&1?'':' · <span class="own">🔒 '+(price<Infinity?kr(price):'Slå bossen')+'</span>')+'<small>'+perk+'</small></button>').join(''));
+ panel('<h2>Garage</h2><p class="tight">💰 '+kr(money+bank)+'</p><div class="grid">'+PARTS.map(([name,info],i)=>{let n=level(i);return '<button id="part'+i+'">'+name+' <span class="own">'+'▮'.repeat(n)+'▯'.repeat(5-n)+'</span><small>'+info+'<br>'+(n<5?kr(COST[n]):'MAX')+'</small></button>'}).join('')+'</div><p id="shop" class="tight"></p><p class="tight"><strong>Figur på taket</strong><br>En ny för varje stjärna</p><div class="hats">'+HATS.map((h,i)=>'<button id="hat'+i+'"'+(i===hat?' class="on"':'')+'>'+(i<=figures?h:'🔒')+'</button>').join('')+'</div><p><strong>Bilar</strong></p>'+cars.map(([name,v,price,perk],i)=>'<button id="car'+i+'">'+(i===vehicle?'✓ ':'')+name+' · '+v+' km/h'+(owned>>i&1?'':' · <span class="own">🔒 '+(price<Infinity?kr(price):'Slå bossen')+'</span>')+'<small>'+perk+'</small></button>').join(''));
  let note=t=>{$('shop').textContent=t},busy=()=>mode!=='menu'&&(note('Gå till menyn först.'),true);
  PARTS.forEach(([name],i)=>$('part'+i).onclick=()=>{
  if(busy())return;let n=level(i);if(n>4){note(name+' är redan på max!');return}
  if(!pay(COST[n])){note('Du behöver '+kr(COST[n]-money-bank)+' till. Kör ett lopp!');return}
  let at=$('panel').scrollTop;levels[vehicle][i]++;save();garage();$('panel').scrollTop=at;$('shop').textContent=name+' är bättre nu! 💪'
  });
- HATS.forEach((_,i)=>$('hat'+i).onclick=()=>{if(i>starCount()){$('shop').textContent='Ta fler stjärnor!';say('Ta fler stjärnor!');return}let at=$('panel').scrollTop;hat=i;save();garage();$('panel').scrollTop=at});
+ HATS.forEach((_,i)=>$('hat'+i).onclick=()=>{if(i>figures){$('shop').textContent='Ta fler stjärnor!';say('Ta fler stjärnor!');return}let at=$('panel').scrollTop;hat=i;save();garage();$('panel').scrollTop=at});
  cars.forEach(([name,,price],i)=>$('car'+i).onclick=()=>{
  if(busy())return;
  if(!(owned>>i&1)){
@@ -656,13 +671,13 @@ $('help').onclick=()=>{
  $('read').onclick=()=>say(HOW.map(q=>q[1]).join(' '))
 };
 $('back').onclick=()=>{$('panel').hidden=true;paused=false;release()};
-$('home').onclick=()=>menu();$('city').onclick=()=>diff<0?levelPanel(()=>start('city')):start('city');$('level').onclick=()=>levelPanel(()=>{$('back').onclick()});$('pause').onclick=pausePanel;
+$('home').onclick=()=>menu();$('city').onclick=()=>start('city');$('pause').onclick=pausePanel;
 $('career').onclick=career;
 $('sky').onclick=()=>{if(unlocked)start('sky')};
 function volt(){
  if(!p||mode==='menu'||paused||mode==='sky')return;
  if(p.air){if(p.roll)p.again=true;else{p.roll=.01;tone(320,980,.35,'triangle',.08)}}
- else{p.ready=diff<1?.7:diff===1?.45:.3;message('Gör volten när du hoppar!')}
+ else{p.ready=[.7,.45,.3][D().soft];message('Gör volten när du hoppar!')}
 }
 function input(id,v){
  if(id==='wheel'){steer=v;$('wheel').style.transform='rotate('+v*80+'deg)'}
@@ -724,7 +739,6 @@ function mute(){$('mute').textContent=muted?'🔇':'🔊'}
 $('mute').onclick=()=>{muted=!muted;if(muted&&window.speechSynthesis)speechSynthesis.cancel();mute();save();$('mute').blur()};mute();
 function tick(dt){
  clock+=dt;if(mode==='menu')return;
- if(mode==='race'&&D().auto&&!brake&&!p.wait)gas=true;
  cam+=(a-cam)*Math.min(1,dt*5);
  let go=gas||turbo;p.ready=Math.max(0,p.ready-dt);$('fly').classList[p.air&&!p.roll&&p.air>spin()?'add':'remove']('now');
  p.boosting=turbo&&!brake&&!p.empty&&!p.wait;
@@ -746,6 +760,6 @@ function frame(t){
  sound();
  requestAnimationFrame(frame)
 }
-save();menu();requestAnimationFrame(frame);
+setRules('menu',FREE);save();menu();requestAnimationFrame(frame);
 </script>
 </html>
