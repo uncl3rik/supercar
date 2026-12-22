@@ -77,6 +77,20 @@ p.speed=200;let at=p.progress;$('pause').onclick();advance(60);assert.equal(p.pr
 start('race',3,RACES[0]);let hard=opponents[0].pace;fails[RACES[0].name]=3;start('race',3,RACES[0]);assert.ok(opponents[0].pace<hard);fails={};
 // Pilen följer gatorna.
 start('city');goal=[840,-420];x=0;y=-100;assert.equal(guide().join(),'0,-420');y=-420;assert.equal(guide()[0],840);
+// Isvärlden och vulkanen: egna banor, bossar och bilar.
+let k3=[beaten,round,owned,vehicle,levels.map(l=>[...l])];
+for(let n of [2,3]){
+ round=n;let e=RACES[3];start('race',e.laps,e);assert.equal(world,WORLDS[n-1]);
+ for(let f=0;f<1;f+=.05){let q=point(f),w=point(f+.0005),h=angle(f);assert.ok(Math.abs(Math.atan2(Math.sin(Math.atan2(w.x-q.x,q.y-w.y)-h),Math.cos(Math.atan2(w.x-q.x,q.y-w.y)-h)))<.05);
+  assert.ok(q.x>40&&q.x<400&&q.y>40&&q.y<440)}
+ p.wait=0;p.speed=0;p.progress=1;opponents[0].progress=1.1;opponents[0].oilTime=0;race(1/60);
+ assert.equal(oils.length,n===2?1:2);
+ let o=oils[0];p.lane=o.lane;p.progress=1+(o.at%1)-.01;race(1/60);for(let i=0;i<40&&!p.slip;i++){p.speed=250;p.lane=o.lane;race(1/60)}
+ assert.ok(p.slip>0);
+ finish(3);assert.ok(owned&(1<<WORLDS[n-1].car));
+}
+round=4;assert.equal(worldOf(round),WORLDS[0]);
+[beaten,round,owned,vehicle,levels]=k3;start('city');assert.equal(world,WORLDS[0]);
 // Efter bossen kommer nästa nivå. Stjärnorna nollställs men figurerna är kvar.
 stars=0b011011011;finish(3);assert.equal(beaten,1);let had2=figures;assert.ok(had2>0);$('next').onclick();assert.equal(round,2);assert.equal(stars,0);assert.equal(figures,had2);
 finish(0);assert.ok(figures>had2);[stars,beaten,round]=keep;menu();

@@ -35,6 +35,16 @@ Varje ny stjärna ger en ny figur på biltaket (`HATS`).
 
 Tre lopp och en boss. Varje lopp har tre stjärnor. Vad som krävs visas under nedräkningen, till exempel vinst, högst två krockar och en volt. Varje ny stjärna ger 1 000 kronor. Den som har vunnit alla tre och har sex stjärnor får möta Kung Krasch. Han spärrar vägen, lägger ut olja och kör med turbo en gång per varv. Slår man honom får man hans bil Krossaren.
 
+Varje nivå har en egen värld:
+
+| Nivå | Värld | Särskilt | Boss | Bossens trick | Bil att vinna |
+|---|---|---|---|---|---|
+| 1 | Cirkelbanan | Oljefläckar | Kung Krasch | Lägger ut olja | Krossaren |
+| 2 | Isvärlden | Hal bana | Professor Frys | Snöbollar som rullar bakåt | Snöplogen |
+| 3 | Vulkanen | Lava som tänds och slocknar | Drak-Doris | Eldvägg med en öppning | Drakbilen |
+
+Efter nivå 3 börjar världarna om med snabbare motståndare. Nya världar läggs till i `WORLDS` i index.html.
+
 I garaget uppgraderas motor, turbo, däck och volt i fem nivåer per bil.
 
 ## Garaget
