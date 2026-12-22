@@ -22,10 +22,10 @@ finger('move',100,60);assert.ok(gas&&turbo);finger('move',100,95);assert.ok(gas&
 finger('move',100,150);assert.ok(brake&&!gas);finger('move',100,112);assert.ok(gas&&!brake);
 finger('up',100,112);assert.ok(!gas);finger('down',0,0,'turbo');assert.ok(gas&&turbo);finger('up',0,0);
 finger('down',100,100);
-advance(100);assert.equal(stage,1);volt();advance(60);assert.equal(money,500);
+advance(100);assert.equal(stage,1);volt();advance(60);assert.equal(money,100);
 advance(120);assert.equal(stage,2);
 $('bank').onclick();let pos=y;advance(90);assert.equal(y,pos);
-$('in').onclick();assert.equal(bank,5500);$('out').onclick();assert.equal(bank,4500);$('back').onclick();
+money=1500;$('in').onclick();assert.equal(bank,5500);$('out').onclick();assert.equal(bank,4500);$('back').onclick();
 input('gas',1);
 for(let i=0;i<1800&&stage<4;i++)advance(1);
 console.log(stage,x,y,goal,clock);assert.equal(stage,4);assert.ok(!unlocked);
@@ -45,8 +45,25 @@ start('sky');advance(270);input('gas',1);advance(165);assert.ok(!chase);assert.o
 start('sky');for(let i=0;i<3;i++){chase=1;gap=-1;advance(1)}assert.equal(mode,'menu');
 start('sky');let before=money;traffic=[];clock=50;p.speed=190;dist=SKY_GOAL-2;signal=1e9;advance(2);assert.equal(mode,'menu');assert.equal(money-before,5000);assert.ok(best>0);
 // Banan: bara gas räcker inte till vinst, men den som ligger först får fullt pris.
-start('race',4);input('gas',1);advance(1800);assert.equal(mode,'menu');assert.ok(!$('title').textContent.includes('PLATS 1'));
-for(let n of [4,10]){start('race',n);advance(160);p.progress=n-.001;p.speed=300;let prev=money;advance(5);assert.equal(mode,'menu');assert.equal(money-prev,n===4?10000:20000)}
+start('race',4);input('gas',1);advance(2400);assert.equal(mode,'menu');assert.ok(!$('title').textContent.includes('PLATS 1'));
+for(let n of [4,10]){start('race',n);advance(160);p.progress=n-.001;p.speed=300;let prev=money;advance(5);assert.equal(mode,'menu');assert.equal(money-prev,FREE.prize)}
+// Karriär: ett rent vunnet lopp ger två stjärnor, som bara betalas ut en gång.
+const finish=i=>{let e=RACES[i];start('race',e.laps,e);advance(160);p.progress=e.laps-.001;p.speed=300;opponents.forEach(o=>o.progress=0);let was=money;advance(5);assert.equal(mode,'menu');return money-was};
+stars=0;assert.equal(finish(0),4000);assert.equal(stars,3);assert.equal(finish(0),2000);
+career();$('race2').onclick();assert.equal(mode,'menu');$('race1').onclick();assert.equal(mode,'race');
+finish(1);finish(2);assert.ok(bossOpen());stars=0b001011011;assert.ok(!bossOpen());stars=0b011011011;assert.ok(bossOpen());
+career();$('race3').onclick();assert.ok(event.boss&&opponents.length===1);
+// Bossen lägger olja, och oljan gör att man sladdar.
+advance(160);p.progress=1;opponents[0].progress=1.1;opponents[0].oilTime=0;advance(2);assert.equal(oils.length,1);
+p.speed=300;p.air=0;p.slip=0;p.lane=oils[0].lane;p.progress=1+oils[0].at-.0005;advance(2);assert.ok(p.slip>0&&p.crashes>0);
+finish(3);assert.ok(boss&&owned&16);
+// "En gång till" startar samma lopp igen.
+$('again').onclick();assert.equal(mode,'race');assert.ok(event.boss);
+// Dubbelvolt: två tryck i rad räcker.
+start('race');advance(150);jump(1.42,true);let had=money;volt();volt();advance(80);assert.ok(p.double);assert.equal(money-had,400);
+// Uppgraderingar kostar pengar och gör bilen snabbare.
+menu();money=2000;bank=0;garage();$('part0').onclick();assert.equal(level(0),1);assert.equal(money,0);$('part0').onclick();assert.equal(level(0),1);
+levels[0]=[0,0,0,0];
 // Turbon tar slut. En sen volt misslyckas.
 start('race');advance(150);input('gas',1);input('turbo',1);advance(170);assert.ok(p.empty);
 p.roll=0;jump(.3,false);let cashBefore=money;volt();advance(25);assert.equal(money,cashBefore);
@@ -54,8 +71,8 @@ p.roll=0;jump(.3,false);let cashBefore=money;volt();advance(25);assert.equal(mon
 start('city');x=135;y=0;clock=-99;input('gas',1);advance(200);assert.ok(y>-90&&p.speed<30);
 start('city');input('gas',1);input('wheel',1);advance(155);assert.ok(storm>0);
 menu();money=0;bank=100;garage();$('car3').onclick();assert.equal(vehicle,0);
-money=10000;bank=9500;garage();$('car3').onclick();$('back').onclick();assert.equal(vehicle,3);assert.equal(money+bank,4500);save();
+money=10000;bank=9500;garage();$('car3').onclick();$('back').onclick();assert.equal(vehicle,3);assert.equal(money+bank,4500);levels[3]=[2,0,1,5];save();
 `);
-load()('assert.ok(unlocked);assert.equal(bank,4500);assert.equal(vehicle,3)');
+load()('assert.ok(unlocked);assert.equal(bank,4500);assert.equal(vehicle,3);assert.equal(levels[3].join(),"2,0,1,5");assert.ok(boss);assert.ok(bossOpen())');
 load(true)('assert.ok(!saved);start("race");frame(20)');
 console.log('PASS');
