@@ -7,7 +7,7 @@ function load(block=false){
  const els={},noop=()=>{},canvas=new Proxy({createLinearGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop});
  function register(src){for(const [,id] of src.matchAll(/id="(\w+)"/g))els[id]={style:{setProperty:noop},blur:noop,classList:{add:noop,remove:noop},setPointerCapture:noop,getBoundingClientRect:()=>({left:0,width:100}),getContext:()=>canvas,set innerHTML(v){register(v)}}}
  register(html.split('<script>')[0]);
- const env=vm.createContext({document:{addEventListener:noop,getElementById:id=>els[id],querySelectorAll:()=>[]},window:{},requestAnimationFrame:noop,localStorage:{getItem:k=>{if(block)throw Error();return store[k]},setItem:(k,v)=>{if(block)throw Error();store[k]=String(v)}},assert,console});
+ const env=vm.createContext({document:{addEventListener:noop,getElementById:id=>els[id],querySelectorAll:()=>[]},window:{},requestAnimationFrame:noop,setTimeout:noop,localStorage:{getItem:k=>{if(block)throw Error();return store[k]},setItem:(k,v)=>{if(block)throw Error();store[k]=String(v)}},assert,console});
  vm.runInContext('Math.random=()=>0.45',env); vm.runInContext(code,env);
  return s=>vm.runInContext(s,env)
 }
@@ -15,7 +15,10 @@ const run=load();
 run(`
 let time=0;
 function advance(n){for(let i=0;i<n;i++)frame(time+=1000/60)}
-advance(5);assert.equal(bank,4500);assert.ok($('sky').disabled);
+advance(5);
+// Första gången får man välja svårighet innan man kör.
+$('career').onclick();assert.equal(mode,'menu');$('level2').onclick();assert.equal(diff,2);menu();
+assert.equal(bank,4500);assert.ok($('sky').disabled);
 $('city').onclick();const finger=(type,x,y,id='gas',n=1)=>$('pedals')['onpointer'+type]({pointerId:n,clientX:x,clientY:y,target:{id}});
 finger('down',100,100);assert.ok(gas&&!turbo&&!brake);
 finger('move',100,60);assert.ok(gas&&turbo);finger('move',100,95);assert.ok(gas&&!turbo);
@@ -42,10 +45,10 @@ advance(80);assert.ok(chase>2);
 input('wheel',1);advance(320);assert.ok(!chase);
 start('sky');advance(270);input('gas',1);advance(165);assert.ok(!chase);assert.ok(signal>375);
 // Framtidsvärlden: fångad tre gånger = slut, i mål = rekord.
-start('sky');for(let i=0;i<3;i++){chase=1;gap=-1;advance(1)}assert.equal(mode,'menu');
-start('sky');let before=money;traffic=[];clock=50;p.speed=190;dist=SKY_GOAL-2;signal=1e9;advance(2);assert.equal(mode,'menu');assert.equal(money-before,5000);assert.ok(best>0);
+start('sky');for(let i=0;i<3;i++){assert.equal(mode,'sky');chase=1;gap=-1;advance(1)}assert.equal(mode,'menu');
+start('sky');let before=money;traffic=[];clock=50;p.speed=190;dist=D().sky-2;signal=1e9;advance(2);assert.equal(mode,'menu');assert.equal(money-before,5000);assert.ok(bests[2]>0);
 // Banan: bara gas räcker inte till vinst, men den som ligger först får fullt pris.
-start('race',4);input('gas',1);advance(2400);assert.equal(mode,'menu');assert.ok(!$('title').textContent.includes('PLATS 1'));
+start('race',4);input('gas',1);advance(2400);assert.equal(mode,'menu');assert.ok(!$('title').textContent.includes('VANN'));
 for(let n of [4,10]){start('race',n);advance(160);p.progress=n-.001;p.speed=300;let prev=money;advance(5);assert.equal(mode,'menu');assert.equal(money-prev,FREE.prize)}
 // Karriär: ett rent vunnet lopp ger två stjärnor, som bara betalas ut en gång.
 const finish=i=>{let e=RACES[i];start('race',e.laps,e);advance(160);p.progress=e.laps-.001;p.speed=300;opponents.forEach(o=>o.progress=0);let was=money;advance(5);assert.equal(mode,'menu');return money-was};
@@ -61,8 +64,19 @@ finish(3);assert.ok(boss&&owned&16);
 $('again').onclick();assert.equal(mode,'race');assert.ok(event.boss);
 // Dubbelvolt: två tryck i rad räcker.
 start('race');advance(150);jump(1.42,true);let had=money;volt();volt();advance(80);assert.ok(p.double);assert.equal(money-had,400);
+// Ratten är rättvänd: höger på ratten är bilens höger runt hela varvet.
+for(let f of [0,.25,.5,.75]){start('race');p.wait=0;p.progress=f;let h=angle(f),q=point(f,0);steer=1;race(.1);let w=point(f,p.lane);assert.ok((w.x-q.x)*Math.cos(h)+(w.y-q.y)*Math.sin(h)>0)}
+// Lätt: bilen gasar själv, och en sen volt ger ingen krasch.
+diff=0;start('race',3,RACES[0]);advance(400);assert.ok(p.speed>150);
+let c0=p.crashes;p.air=0;p.roll=0;jump(.2,false);volt();let sp=p.speed;flight(.21);assert.equal(p.crashes,c0);assert.equal(p.speed,sp);
+// Paus stoppar spelet och går att fortsätta från.
+let at=p.progress;$('pause').onclick();advance(60);assert.equal(p.progress,at);$('resume').onclick();advance(10);assert.ok(p.progress>at);
+// Förlorar man blir nästa försök lite lättare.
+start('race',3,RACES[0]);let hard=opponents[0].pace;fails[RACES[0].name]=3;start('race',3,RACES[0]);assert.ok(opponents[0].pace<hard);fails={};
+// Pilen följer gatorna.
+start('city');goal=[840,-420];x=0;y=-100;assert.equal(guide().join(),'0,-420');y=-420;assert.equal(guide()[0],840);diff=2;
 // Uppgraderingar kostar pengar och gör bilen snabbare.
-menu();money=2000;bank=0;garage();$('part0').onclick();assert.equal(level(0),1);assert.equal(money,0);$('part0').onclick();assert.equal(level(0),1);
+menu();money=1000;bank=0;garage();$('part0').onclick();assert.equal(level(0),1);assert.equal(money,0);$('part0').onclick();assert.equal(level(0),1);
 levels[0]=[0,0,0,0];
 // Turbon tar slut. En sen volt misslyckas.
 start('race');advance(150);input('gas',1);input('turbo',1);advance(170);assert.ok(p.empty);
@@ -73,6 +87,6 @@ start('city');input('gas',1);input('wheel',1);advance(155);assert.ok(storm>0);
 menu();money=0;bank=100;garage();$('car3').onclick();assert.equal(vehicle,0);
 money=10000;bank=9500;garage();$('car3').onclick();$('back').onclick();assert.equal(vehicle,3);assert.equal(money+bank,4500);levels[3]=[2,0,1,5];save();
 `);
-load()('assert.ok(unlocked);assert.equal(bank,4500);assert.equal(vehicle,3);assert.equal(levels[3].join(),"2,0,1,5");assert.ok(boss);assert.ok(bossOpen())');
+load()('assert.ok(unlocked);assert.equal(bank,4500);assert.equal(diff,2);assert.equal(vehicle,3);assert.equal(levels[3].join(),"2,0,1,5");assert.ok(boss);assert.ok(bossOpen())');
 load(true)('assert.ok(!saved);start("race");frame(20)');
 console.log('PASS');
