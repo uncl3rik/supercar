@@ -16,7 +16,12 @@ run(`
 let time=0;
 function advance(n){for(let i=0;i<n;i++)frame(time+=1000/60)}
 advance(5);assert.equal(bank,4500);assert.ok($('sky').disabled);
-$('city').onclick();$('gas').onpointerdown({pointerId:1});
+$('city').onclick();const finger=(type,x,y,id='gas',n=1)=>$('pedals')['onpointer'+type]({pointerId:n,clientX:x,clientY:y,target:{id}});
+finger('down',100,100);assert.ok(gas&&!turbo&&!brake);
+finger('move',100,60);assert.ok(gas&&turbo);finger('move',100,95);assert.ok(gas&&!turbo);
+finger('move',100,150);assert.ok(brake&&!gas);finger('move',100,112);assert.ok(gas&&!brake);
+finger('up',100,112);assert.ok(!gas);finger('down',0,0,'turbo');assert.ok(gas&&turbo);finger('up',0,0);
+finger('down',100,100);
 advance(100);assert.equal(stage,1);volt();advance(60);assert.equal(money,500);
 advance(120);assert.equal(stage,2);
 $('bank').onclick();let pos=y;advance(90);assert.equal(y,pos);

@@ -12,7 +12,7 @@ Speldesign av S & E. Hela spelet finns i `index.html`. Inga paket, externa resur
 
 ## Spelchefens guide
 
-Håll GASA och dra ratten i sidled. På dator styr du med pilarna, håller T för turbo och gör en volt med mellanslag i luften. På cirkelbanan följer bilen svängarna automatiskt, men du måste byta fil för att köra om. Turbon tar slut och laddas om. Kör på de gula blixtarna på banan för att ladda snabbare. Tryck VOLT tidigt i hoppet, annars kraschlandar du. Två volter i samma hopp ger dubbelvolt.
+Styr med ratten och håll tummen på GASA. Dra tummen uppåt för turbo, nedåt för broms och åt vänster för volt, utan att släppa. Det går också att trycka direkt på knapparna. På dator styr du med pilarna, håller T för turbo och gör en volt med mellanslag i luften. På cirkelbanan följer bilen svängarna automatiskt, men du måste byta fil för att köra om. Turbon tar slut och laddas om. Kör på de gula blixtarna på banan för att ladda snabbare. Tryck VOLT tidigt i hoppet, annars kraschlandar du. Två volter i samma hopp ger dubbelvolt.
 
 1. Kör norrut över två blå ramper. Vingarna fälls ut automatiskt.
 2. Håll farten i tolv sekunder under polisjakten. Militär och pansarvagnar ansluter. Sväng hårt i två sekunder i fart för att utlösa en tornado.

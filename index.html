@@ -10,7 +10,7 @@ main{width:min(100%,520px);margin:auto;padding:max(6px,env(safe-area-inset-top))
 header,nav,footer{display:flex;justify-content:space-between;align-items:center;gap:5px}
 b{font:italic 1000 23px Arial;letter-spacing:-1px}em{color:#56fce2}
 nav{height:30px;font-size:13px;color:#c8d6f1}#cash{color:#ffdc67}
-article{position:relative;height:min(109vw,540px,calc(100dvh - 265px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:265px}
+article{position:relative;height:min(109vw,540px,calc(100dvh - 287px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));min-height:265px}
 canvas{display:block;width:100%;height:100%;object-fit:contain;background:#0b1528;border-radius:20px}
 section{position:absolute;inset:0;border:1px solid #485885;background:#101b35fa;border-radius:19px;overflow:auto;touch-action:pan-y;padding:15px;text-align:center;z-index:2}
 section *{touch-action:pan-y}
@@ -25,17 +25,18 @@ button:disabled{opacity:.64;cursor:default}
 .primary{color:#031d23;background:#55f8d7;font-size:17px}
 .row{display:flex;gap:6px}.row button,footer button{flex:1}
 #message{font-size:13px;display:grid;place-items:center;text-align:center;color:#ffdf8d;height:36px}
-#pad{display:grid;grid-template-columns:30% 1fr 1fr;gap:6px;margin-bottom:8px}
-#wheel{grid-row:span 2;display:grid;place-items:center;align-self:center;justify-self:center;width:min(26vw,106px);aspect-ratio:1;border-radius:50%;border:10px solid #435676;background:linear-gradient(90deg,transparent 45%,#899ec2 45% 55%,transparent 55%),linear-gradient(transparent 44%,#899ec2 44% 56%,transparent 56%),#080f1c;box-shadow:0 0 0 2px #8295bd}
+#pad{display:grid;grid-template-columns:32% 1fr;gap:8px;margin-bottom:8px}
+#pedals{display:grid;grid-template-columns:1fr 1.7fr;grid-template-rows:36px 54px 36px;gap:4px}#fly{grid-row:span 3}
+#wheel{display:grid;place-items:center;align-self:center;justify-self:center;width:min(26vw,106px);aspect-ratio:1;border-radius:50%;border:10px solid #435676;background:linear-gradient(90deg,transparent 45%,#899ec2 45% 55%,transparent 55%),linear-gradient(transparent 44%,#899ec2 44% 56%,transparent 56%),#080f1c;box-shadow:0 0 0 2px #8295bd}
 #wheel:after{content:"";position:absolute;top:-10px;background:#59ffdb;width:12px;height:13px}
 #wheel{position:relative}i{background:#1b2f52;border-radius:50%;padding:7px;color:#ffd84d}
-#pad button{padding:6px;min-height:49px}#gas{background:#008860}#brake{background:#be354b}#turbo{background:#6237ce}#fly{background:linear-gradient(115deg,#bf254a,#ab6713,#068974,#4e30b8);text-shadow:1px 1px 2px black}
+#pad button{padding:2px;min-height:0;transition:filter .08s}#pad button:active{filter:none;transform:none}#pad .pressed{filter:brightness(1.45);transform:none;box-shadow:0 0 0 3px #fff}#pad .now{animation:now .3s infinite alternate}@keyframes now{to{filter:brightness(1.7)}}#gas{font-size:18px}#gas{background:#008860}#brake{background:#be354b}#turbo{background:#6237ce}#fly{background:linear-gradient(115deg,#bf254a,#ab6713,#068974,#4e30b8);text-shadow:1px 1px 2px black}
 #mute{min-height:27px;height:27px;padding:0 8px;margin-left:auto;font-size:13px}#turbo{background:linear-gradient(90deg,#7d48ff var(--t,100%),#2b1c55 var(--t,100%))}
 .own{color:#ffdc67}#panel button small{color:#c8d6f1;text-transform:none;letter-spacing:0;font-weight:500}
 footer button{font-size:12px;padding:5px}
 #panel button{margin:4px 0;width:100%}#panel p{font-weight:500;line-height:1.55}#panel h2{color:#68ffe6;margin:8px}
 @media(orientation:landscape) and (max-height:600px){main{width:100%;display:grid;grid-template-columns:54% 46%;column-gap:5px}article{grid-column:1;grid-row:1/7;height:94dvh}#message{grid-column:2}#pad{margin:0}#wheel{width:91px}h1{font-size:min(4.6vw,39px)}}
-@media(orientation:portrait) and (max-height:530px){article{min-height:180px}}
+@media(orientation:portrait) and (max-height:530px){article{min-height:165px}}
 </style>
 <main>
 <header><b>SUPER<em>CAR</em> 6</b><button id="mute" aria-label="Ljud av eller på">🔊</button><span id="cash"></span></header>
@@ -53,8 +54,7 @@ footer button{font-size:12px;padding:5px}
 </article>
 <div id="message" aria-live="polite"></div>
 <div id="pad"><div id="wheel" aria-label="Ratt"><i>♛</i></div>
-<button id="brake">BROMS</button><button id="gas">GASA</button>
-<button id="fly">VOLT</button><button id="turbo">ϟ TURBO</button></div>
+<div id="pedals"><button id="fly">◀<br>VOLT</button><button id="turbo">▲ TURBO ϟ</button><button id="gas">GASA</button><button id="brake">▼ BROMS</button></div></div>
 <footer><button id="bank">Bank</button><button id="garage">Garage</button><button id="help">Kartläsare</button><button id="home">Meny</button></footer>
 </main>
 <script>
@@ -80,6 +80,7 @@ function save(){
 function message(s){$('message').textContent=s}
 function win(n,s){money+=n;save();coin();message(s+'  +'+n.toLocaleString('sv-SE')+' kr')}
 let lastRamp='',mode='menu',paused=false,p,opponents,laps,police,stage,x,y,a,clock,drift,storm,shield,goal,hunt,dist,signal,traffic,light,chase,gap,nextCar,patrol;
+const fingers=new Map();
 let arrows={},steer=0,gas=false,brake=false,turbo=false;
 // Ljud. Allt skapas i webbläsaren, inga ljudfiler behövs.
 let ac=null,engine,siren1;
@@ -202,14 +203,14 @@ function siren(x,y,angle,rainbow=true,tank=false){
 function start(m,n=4){
  release();lastRamp='';mode=m;laps=n;clock=0;paused=false;
  $('menu').hidden=true;$('panel').hidden=true;
- p={took:[],boosting:false,fuel:1,empty:false,wait:m==='race'?2.4:0,hearts:3,bump:0,safe:0,count:0,speed:0,progress:0,lane:0,air:0,z:0,roll:0,glide:false};
+ p={ready:0,took:[],boosting:false,fuel:1,empty:false,wait:m==='race'?2.4:0,hearts:3,bump:0,safe:0,count:0,speed:0,progress:0,lane:0,air:0,z:0,roll:0,glide:false};
  opponents=PACE.map((k,i)=>({speed:0,pace:cars[vehicle][1]*k,progress:.05*(i+1),lane:[-20,20,0][i],want:[-20,20,0][i],color:['#ffbd2e','#5cecff','#ff679a'][i]}));
  police=[];patrol=null;stage=x=y=a=drift=storm=shield=hunt=0;goal=[0,-210];
  dist=chase=nextCar=0;signal=375;traffic=[{x:134,d:170,v:66},{x:306,d:290,v:79}];gap=0;light=true;
  $('turbo').disabled=$('fly').disabled=m==='sky';
- message(m==='sky'?'Stanna på rött. Styr mellan bilarna.':m==='city'?'Gasa rakt fram till de blå ramperna!':'Kör om alla tre! Ta blixtarna, de laddar turbon.');
+ message(m==='sky'?'Stanna på rött. Styr mellan bilarna.':m==='city'?'Håll GASA. Dra tummen uppåt för turbo!':'Kör om alla tre! Ta blixtarna, de laddar turbon.');
 }
-function jump(t,glide){Object.assign(p,{air:t,duration:t,glide,roll:0,count:0});tone(240,720,.3,'sine',.09)}
+function jump(t,glide){Object.assign(p,{air:t,duration:t,glide,roll:0,count:0});tone(240,720,.3,'sine',.09);if(p.ready>0){p.ready=0;volt()}}
 function flight(dt){
  if(!p.air)return;
  p.air=Math.max(0,p.air-dt);p.z=22*Math.sin(Math.PI*p.air/p.duration);
@@ -460,7 +461,7 @@ function drawSky(preview=false){
  g.restore()
 }
 function release(){
- gas=turbo=brake=false;steer=0;arrows={};$('wheel').style.transform='';
+ gas=turbo=brake=false;steer=0;arrows={};fingers.clear();$('wheel').style.transform='';
  for(let el of document.querySelectorAll('.pressed'))el.classList.remove('pressed')
 }
 function menu(title='FRAMTIDSVÄRLDEN',result='Klara stadens uppdrag för att öppna portalen.'){
@@ -489,7 +490,7 @@ function garage(){
  })
 }
 $('garage').onclick=garage;$('bank').onclick=vault;
-$('help').onclick=()=>panel('<h2>Kartläsaren</h2><p>Dra ratten åt sidan och håll GASA. På datorn använder du piltangenterna, T för turbo och mellanslag för volt. Turbon tar slut och laddas om.</p><p><strong>Banan:</strong> kör om alla tre utan att krocka. Kör på de gula blixtarna för att ladda turbon.</p><p><strong>Staden:</strong> följ gula pilen. Hoppa två gånger, kör snabbt i 12 sekunder, ta det gula paketet och hitta utgången. Akta husen! Sväng skarpt i två sekunder för en tornado.</p><p><strong>Volt:</strong> tryck tidigt i hoppet, annars kraschlandar du. Hinner du två får du dubbelvolt.</p><p><strong>Framtidsvärlden:</strong> kör '+SKY_GOAL+' m till målet. Bromsa före rött eller fly från polisen. Du har tre liv.</p>');
+$('help').onclick=()=>panel('<h2>Kartläsaren</h2><p>Styr med ratten. Håll tummen på <strong>GASA</strong> och dra den: uppåt för turbo, nedåt för broms, åt vänster för volt. Du behöver aldrig släppa. På datorn använder du piltangenterna, T för turbo och mellanslag för volt. Turbon tar slut och laddas om.</p><p><strong>Banan:</strong> kör om alla tre utan att krocka. Kör på de gula blixtarna för att ladda turbon.</p><p><strong>Staden:</strong> följ gula pilen. Hoppa två gånger, kör snabbt i 12 sekunder, ta det gula paketet och hitta utgången. Akta husen! Sväng skarpt i två sekunder för en tornado.</p><p><strong>Volt:</strong> tryck tidigt i hoppet, annars kraschlandar du. Hinner du två får du dubbelvolt.</p><p><strong>Framtidsvärlden:</strong> kör '+SKY_GOAL+' m till målet. Bromsa före rött eller fly från polisen. Du har tre liv.</p>');
 $('back').onclick=()=>{$('panel').hidden=true;paused=false;release()};
 $('home').onclick=()=>menu();$('city').onclick=()=>start('city');
 $('four').onclick=()=>start('race',4);$('ten').onclick=()=>start('race',10);
@@ -497,14 +498,44 @@ $('sky').onclick=()=>{if(unlocked)start('sky')};
 function volt(){
  if(!p||mode==='menu'||paused||mode==='sky')return;
  if(p.air){if(!p.roll){p.roll=.01;tone(320,980,.35,'triangle',.08)}}
- else message('Tryck VOLT i luften!')
+ else{p.ready=.3;message('VOLT funkar i luften. Tryck precis i hoppet!')}
 }
-$('fly').onclick=volt;
 function input(id,v){
  if(id==='wheel'){steer=v;$('wheel').style.transform='rotate('+v*80+'deg)'}
+ if(id!=='wheel')$(id).classList[v?'add':'remove']('pressed');
  if(id==='gas')gas=!!v;if(id==='brake')brake=!!v;if(id==='turbo')turbo=!!v&&mode!=='sky'
 }
-for(let id of ['wheel','gas','brake','turbo']){
+// Pedalerna: håll = gas, dra uppåt = turbo, nedåt = broms, vänster = volt.
+// Varje finger har en mittpunkt som följer med, så det räcker att dra en liten bit tillbaka.
+const PULL=26,REACH=44,places={gas:[0,0],turbo:[0,-36],brake:[0,36],fly:[-36,0]};
+function pedals(){
+ let on=[...fingers.values()].map(f=>f.zone);
+ brake=on.includes('brake');turbo=!brake&&on.includes('turbo')&&mode!=='sky';gas=!brake&&on.length>0;
+ for(let id in places)$(id).classList[on.includes(id)?'add':'remove']('pressed')
+}
+function zone(f,next){
+ if(f.zone===next)return;
+ f.zone=next;pedals();
+ if(window.navigator&&navigator.vibrate)navigator.vibrate(12);
+ if(next==='fly')volt()
+}
+$('pedals').onpointerdown=e=>{
+ if(paused||mode==='menu')return;
+ let id=places[e.target.id]?e.target.id:'gas',[u,v]=places[id],f={x:e.clientX-u,y:e.clientY-v,zone:''};
+ $('pedals').setPointerCapture(e.pointerId);fingers.set(e.pointerId,f);zone(f,id)
+};
+$('pedals').onpointermove=e=>{
+ let f=fingers.get(e.pointerId);if(!f)return;
+ let u=e.clientX-f.x,v=e.clientY-f.y;
+ // Lite tröghet, så att pedalen inte fladdrar precis på gränsen.
+ let need=id=>f.zone===id?PULL-8:PULL,far=Math.abs(v)>=Math.abs(u);
+ let next=far&&v<-need('turbo')?'turbo':far&&v>need('brake')?'brake':!far&&u<-need('fly')?'fly':'gas';
+ f.x=e.clientX-clamp(u,-REACH,PULL/2);f.y=e.clientY-clamp(v,-REACH,REACH);
+ zone(f,next)
+};
+$('pedals').onpointerup=$('pedals').onlostpointercapture=$('pedals').onpointercancel=e=>{if(fingers.delete(e.pointerId))pedals()};
+$('pad').oncontextmenu=e=>e.preventDefault();
+for(let id of ['wheel']){
  let el=$(id),pid=null,center;
  function move(e){if(pid===e.pointerId)input(id,id==='wheel'?clamp((e.clientX-center)/36,-1,1):1)}
  el.onpointerdown=e=>{
@@ -529,12 +560,13 @@ function mute(){$('mute').textContent=muted?'🔇':'🔊'}
 $('mute').onclick=()=>{muted=!muted;mute();save();$('mute').blur()};mute();
 function tick(dt){
  clock+=dt;if(mode==='menu')return;
- p.boosting=turbo&&gas&&!brake&&!p.empty&&!p.wait;
+ let go=gas||turbo;p.ready=Math.max(0,p.ready-dt);$('fly').classList[p.air&&!p.roll&&p.air>SPIN?'add':'remove']('now');
+ p.boosting=turbo&&!brake&&!p.empty&&!p.wait;
  p.fuel=clamp(p.fuel+(p.boosting?-dt/2.5:dt/(mode==='race'?14:7)),0,1);
  if(!p.fuel)p.empty=true;else if(p.fuel>.3)p.empty=false;
  $('turbo').style.setProperty('--t',Math.round(p.fuel*100)+'%');
  let max=mode==='sky'?196:cars[vehicle][1]*(mode==='city' ? 0.53 : 1)*(p.boosting?1.55:1)*(mode==='city'?1-.35*Math.min(1,drift):1);
- p.speed+=((gas&&!brake?max:0)-p.speed)*Math.min(1,dt*(brake?10:gas?2:1.55));
+ p.speed+=((go&&!brake?max:0)-p.speed)*Math.min(1,dt*(brake?10:go?2:1.55));
  if(mode==='city')city(dt);else if(mode==='sky')sky(dt);else race(dt);
  flight(dt);if(mode!=='menu')$('speed').textContent=Math.round(p.speed)+' km/h'
 }
