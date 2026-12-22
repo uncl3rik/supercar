@@ -1,0 +1,56 @@
+// Run with Node.js. Simulates input and the frame loop without a display.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const code=html.split('<script>')[1].split('</script>')[0];
+const store={supercar_bank:'4500'};
+function load(block=false){
+ const els={},noop=()=>{},canvas=new Proxy({createLinearGradient:()=>({addColorStop:noop})},{get:(t,k)=>t[k]||noop});
+ function register(src){for(const [,id] of src.matchAll(/id="(\w+)"/g))els[id]={style:{setProperty:noop},blur:noop,classList:{add:noop,remove:noop},setPointerCapture:noop,getBoundingClientRect:()=>({left:0,width:100}),getContext:()=>canvas,set innerHTML(v){register(v)}}}
+ register(html.split('<script>')[0]);
+ const env=vm.createContext({document:{addEventListener:noop,getElementById:id=>els[id],querySelectorAll:()=>[]},window:{},requestAnimationFrame:noop,localStorage:{getItem:k=>{if(block)throw Error();return store[k]},setItem:(k,v)=>{if(block)throw Error();store[k]=String(v)}},assert,console});
+ vm.runInContext('Math.random=()=>0.45',env); vm.runInContext(code,env);
+ return s=>vm.runInContext(s,env)
+}
+const run=load();
+run(`
+let time=0;
+function advance(n){for(let i=0;i<n;i++)frame(time+=1000/60)}
+advance(5);assert.equal(bank,4500);assert.ok($('sky').disabled);
+$('city').onclick();$('gas').onpointerdown({pointerId:1});
+advance(100);assert.equal(stage,1);volt();advance(60);assert.equal(money,500);
+advance(120);assert.equal(stage,2);
+$('bank').onclick();let pos=y;advance(90);assert.equal(y,pos);
+$('in').onclick();assert.equal(bank,5500);$('out').onclick();assert.equal(bank,4500);$('back').onclick();
+input('gas',1);
+for(let i=0;i<1800&&stage<4;i++)advance(1);
+console.log(stage,x,y,goal,clock);assert.equal(stage,4);assert.ok(!unlocked);
+for(let i=0;i<1500&&mode==='city';i++){
+ // Kör längs gatorna: först upp till rätt tvärgata, sedan i sidled till målet.
+ let onStreet=Math.abs(y-goal[1])<25,tx=onStreet?goal[0]:grid(x),ty=onStreet?goal[1]:goal[1];
+ let delta=Math.atan2(tx-x,y-ty)-a;
+ input('wheel',clamp(Math.atan2(Math.sin(delta),Math.cos(delta))*4,-1,1));
+ advance(1)
+}
+assert.equal(mode,'sky');assert.ok(unlocked);assert.ok($('turbo').disabled);
+input('gas',1);input('turbo',1);assert.ok(!turbo);advance(160);assert.ok(chase);
+advance(80);assert.ok(chase>2);
+input('wheel',1);advance(320);assert.ok(!chase);
+start('sky');advance(270);input('gas',1);advance(165);assert.ok(!chase);assert.ok(signal>375);
+// Framtidsvärlden: fångad tre gånger = slut, i mål = rekord.
+start('sky');for(let i=0;i<3;i++){chase=1;gap=-1;advance(1)}assert.equal(mode,'menu');
+start('sky');let before=money;traffic=[];clock=50;p.speed=190;dist=SKY_GOAL-2;signal=1e9;advance(2);assert.equal(mode,'menu');assert.equal(money-before,5000);assert.ok(best>0);
+// Banan: bara gas räcker inte till vinst, men den som ligger först får fullt pris.
+start('race',4);input('gas',1);advance(1800);assert.equal(mode,'menu');assert.ok(!$('title').textContent.includes('PLATS 1'));
+for(let n of [4,10]){start('race',n);advance(160);p.progress=n-.001;p.speed=300;let prev=money;advance(5);assert.equal(mode,'menu');assert.equal(money-prev,n===4?10000:20000)}
+// Turbon tar slut. En sen volt misslyckas.
+start('race');advance(150);input('gas',1);input('turbo',1);advance(170);assert.ok(p.empty);
+p.roll=0;jump(.3,false);let cashBefore=money;volt();advance(25);assert.equal(money,cashBefore);
+// Husen stoppar bilen.
+start('city');x=135;y=0;clock=-99;input('gas',1);advance(200);assert.ok(y>-90&&p.speed<30);
+start('city');input('gas',1);input('wheel',1);advance(155);assert.ok(storm>0);
+menu();money=0;bank=100;garage();$('car3').onclick();assert.equal(vehicle,0);
+money=10000;bank=9500;garage();$('car3').onclick();$('back').onclick();assert.equal(vehicle,3);assert.equal(money+bank,4500);save();
+`);
+load()('assert.ok(unlocked);assert.equal(bank,4500);assert.equal(vehicle,3)');
+load(true)('assert.ok(!saved);start("race");frame(20)');
+console.log('PASS');
