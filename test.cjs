@@ -108,4 +108,15 @@ money=10000;bank=9500;garage();$('car3').onclick();$('back').onclick();assert.eq
 `);
 load()('assert.ok(unlocked);assert.equal(bank,4500);assert.equal(beaten,1);assert.equal(vehicle,3);assert.equal(levels[3].join(),"2,0,1,5");assert.ok(boss);assert.ok(bossOpen())');
 load(true)('assert.ok(!saved);start("race");frame(20)');
+const gal=load();
+gal(`
+START.time=1;menu();$('airplane').onclick();assert.equal(mode,'plane');
+$('dropcar').onclick();assert.equal(drops.length,1);$('special').onclick();assert.ok(parked);$('special').onclick();assert.ok(!parked);
+$('galaxy').onclick();assert.equal(galaxTime,.5);for(let n=0;n<31;n++)tick(1/60);assert.equal(galaxTime,0);assert.ok(galaxCool>0);
+drawGalaxy();menu();$('rocket').onclick();assert.equal(mode,'space');
+x=planets[0].x;y=planets[0].y;$('special').onclick();assert.equal(mode,'planet');
+x=planetPrize[0];y=planetPrize[1];tick(.01);assert.ok(owned&(1<<7));assert.ok(planetFound);drawGalaxy();
+$('special').onclick();assert.equal(mode,'space');menu();garage();$('car7').onclick();assert.equal(vehicle,7);
+start('city');activateGalaxy();assert.ok(p.air);drawGalaxy();cityGalaxy(.01);
+`);
 console.log('PASS');
