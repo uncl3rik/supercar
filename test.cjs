@@ -19,7 +19,7 @@ advance(5);
 // Ingen åldersfråga: första knappen leder direkt till loppen.
 $('career').onclick();$('race0').onclick();assert.equal(mode,'race');menu();
 assert.equal(bank,4500);assert.ok($('sky').disabled);
-$('city').onclick();const finger=(type,x,y,id='gas',n=1)=>$('pedals')['onpointer'+type]({pointerId:n,clientX:x,clientY:y,target:{id}});
+$('city').onclick();$('visit0').onclick();$('drivecity').onclick();const finger=(type,x,y,id='gas',n=1)=>$('pedals')['onpointer'+type]({pointerId:n,clientX:x,clientY:y,target:{id}});
 finger('down',100,100);assert.ok(gas&&!turbo&&!brake);
 finger('move',100,60);assert.ok(gas&&turbo);finger('move',100,95);assert.ok(gas&&!turbo);
 finger('move',100,150);assert.ok(brake&&!gas);finger('move',100,112);assert.ok(gas&&!brake);
@@ -118,5 +118,16 @@ x=planets[0].x;y=planets[0].y;$('special').onclick();assert.equal(mode,'planet')
 x=planetPrize[0];y=planetPrize[1];tick(.01);assert.ok(owned&(1<<7));assert.ok(planetFound);drawGalaxy();
 $('special').onclick();assert.equal(mode,'space');menu();garage();$('car7').onclick();assert.equal(vehicle,7);
 start('city');activateGalaxy();assert.ok(p.air);drawGalaxy();cityGalaxy(.01);
+`);
+const adv=load();
+adv(`
+START.time=1;menu();money=30000;bank=0;beaten=0;shipParts=0;
+$('adventure').onclick();$('advCity').onclick();$('visit1').onclick();assert.equal(cityIndex,0);
+$('visit0').onclick();$('visitshop').onclick();$('buyship0').onclick();assert.equal(shipParts,1);$('buyship0').onclick();assert.equal(money,27500);$('buyship1').onclick();assert.equal(shipParts,3);
+beaten=2;menu();cityMenu();$('visit1').onclick();$('visitshop').onclick();$('buyship2').onclick();cityMenu();$('visit2').onclick();$('visitshop').onclick();$('buyship3').onclick();assert.ok(shipReady());assert.equal(money,7500);
+menu();adventure();$('advFinal').onclick();assert.equal(mode,'menu');owned|=(1<<7)|(1<<8)|(1<<9);$('advFinal').onclick();assert.equal(mode,'final');activateUltra();assert.equal(ultraTime,10);assert.equal(ultraCharge,0);
+for(let stage=0;stage<3;stage++){assert.equal(finalStage,stage);let pts=finalPoints();for(let i=0;i<pts.length;i++){x=pts[i].x;y=pts[i].y;tick(.01)}}
+assert.ok(finalLoop>0);drawFinal();for(let i=0;i<300&&mode==='final';i++)tick(.02);assert.ok(champion);assert.equal(mode,'menu');
+start('race');p.wait=0;activateUltra();assert.equal(ultraTime,10);drawUltra();for(let i=0;i<550&&mode==='race';i++)tick(.02);assert.equal(ultraTime,0);
 `);
 console.log('PASS');

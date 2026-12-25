@@ -2,7 +2,7 @@
 <html lang="sv">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Supercar 7 • Galaxboost</title>
+<title>Supercar 8 • Vägen till galaxen</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;color:#f4fbff;background:radial-gradient(ellipse at top,#182d55,#060a18 74%);font:700 14px system-ui;min-height:100dvh}
@@ -41,21 +41,21 @@ footer button{font-size:12px;padding:5px}
 #panel button{margin:4px 0;width:100%}#panel p{font-weight:500;line-height:1.55}#panel h2{color:#68ffe6;margin:8px}
 @media(orientation:landscape) and (max-height:600px){main{width:100%;display:grid;grid-template-columns:54% 46%;column-gap:5px}article{grid-column:1;grid-row:1/7;height:94dvh}#message{grid-column:2}#pad{margin:0}#wheel{width:91px}h1{font-size:min(4.6vw,39px)}}
 @media(orientation:portrait) and (max-height:530px){article{min-height:165px}}
-#spaceActions{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:4px;z-index:1}#spaceActions button{flex:1;padding:5px;font-size:12px;background:#31205cdd;min-height:36px}#galaxy{background:linear-gradient(110deg,#9f235d,#4857b5,#068371)!important}#menu{justify-content:safe flex-start}#menu h1{margin-top:4px}</style>
+#spaceActions{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:4px;z-index:1}#spaceActions button{flex:1;padding:5px;font-size:12px;background:#31205cdd;min-height:36px}#galaxy{background:linear-gradient(110deg,#9f235d,#4857b5,#068371)!important}#menu{justify-content:safe flex-start}#menu h1{margin-top:4px}#ultra{background:linear-gradient(110deg,#ce4521,#aa225a)!important}#spaceActions{flex-wrap:wrap}#spaceActions button{min-width:80px}#menu button{min-height:36px;padding:7px}#menu{gap:5px}</style>
 <main>
-<header><b>SUPER<em>CAR</em> 7</b><button id="mute" aria-label="Ljud av eller på">🔊</button><span id="cash"></span></header>
+<header><b>SUPER<em>CAR</em> 8</b><button id="mute" aria-label="Ljud av eller på">🔊</button><span id="cash"></span></header>
 <nav><span id="lap"></span><span id="rank"></span><span id="speed"></span></nav>
 <article>
 <canvas id="game" width="880" height="960" aria-label="Supercar"></canvas>
 <section id="menu">
-<small>S & E • 07</small><h1 id="title">SUPERCAR 7</h1>
+<small>S & E • 08</small><h1 id="title">SUPERCAR 8</h1>
 <div id="result">Vinn lopp. Bygg bilen. Slå bossen!</div>
-<button class="primary" id="career">🏁 KÖR!</button>
-<button id="city">🏙️ Staden</button>
+<button class="primary" id="adventure">🚀 ÄVENTYRET</button><button id="career">🏁 Tävla</button>
+<button id="city">🏙️ Städer & affärer</button>
 <button id="airplane">🌈 Regnbågsflygplanet</button><button id="rocket">🚀 Regnbågsraketen</button><button id="sky" disabled>Framtidsvärlden • låst</button>
 </section>
 <section id="panel" hidden><div id="content"></div><button class="primary" id="back">Tillbaka</button></section>
-<div id="party"></div><div id="spaceActions" hidden><button id="galaxy">⚡ GALAXBOOST</button><button id="special">✈️ Landa</button><button id="dropcar">🚗 Släpp bil</button></div>
+<div id="party"></div><div id="spaceActions" hidden><button id="galaxy">⚡ GALAXBOOST</button><button id="special">✈️ Landa</button><button id="dropcar">🚗 Släpp bil</button><button id="ultra">🔥 ULTRA</button><button id="cityshop">🛒 Affär</button></div>
 </article>
 <div id="message" aria-live="polite"></div>
 <div id="pad"><div id="wheel" aria-label="Ratt"><i>♛</i></div>
@@ -111,6 +111,10 @@ function read(key){try{return Math.max(0,Number(localStorage.getItem('supercar_'
 let bank=read('bank'),money=read('wallet'),unlocked=!!read('future'),vehicle=Math.min(cars.length-1,Math.floor(read('vehicle'))),owned=read('owned')||(1|1<<vehicle),muted=!!read('mute'),stars=read('stars'),round=Math.max(1,read('round')),beaten=read('beaten')||read('boss'),skyWins=read('skywins'),dry={},figures=read('figures')||[...read('stars').toString(2)].filter(c=>c==='1').length,follow=read('camera')!==1,hat=read('hat'),bests=[read('best0'),read('best1'),read('best2')||read('best')],fails={},boss=!!read('boss');
 let levels=cars.map((_,i)=>String(read('up'+i)).padStart(4,'0').slice(-4).split('').map(n=>Math.min(5,+n||0)));
 if(!(owned>>vehicle&1))vehicle=0;
+const CITY_LIST=[{name:'Regnbågsstaden',icon:'🌈',color:'#21806b',need:0,parts:[0,1]},{name:'Isstaden',icon:'❄️',color:'#77accb',need:1,parts:[2]},{name:'Eldstaden',icon:'🌋',color:'#8f4346',need:2,parts:[3]}];
+const SHIP_PARTS=[['Rymdmotor',2500,'Snabbare raket'],['Regnbågsvingar',3500,'Bättre styrning'],['Energisköld',6500,'Skydd mot rymdpolisen'],['Galaxkärna',10000,'Snabbare Galaxboost']];
+let shipParts=read('shipParts')&15,cityIndex=Math.min(2,Math.floor(read('cityIndex'))),champion=!!read('champion'),ultraTime=0,ultraCharge=1,finalStage=0,finalGate=0,finalElapsed=0,finalHits=0,finalLoop=0,finalHazards=[],finalHealth=3,shipShield=0;
+const shipReady=()=>shipParts===15,partCount=()=>[0,1,2,3].filter(i=>shipParts>>i&1).length,planetCount=()=>[7,8,9].filter(i=>owned>>i&1).length;
 // Räknar ut hur svårt nästa lopp ska vara.
 function setRules(m,which){
  let i=RACES.indexOf(which),step=m==='sky'?skyWins*3:(round-1)*4+(m==='race'&&i>=0?i:Math.min(3,starCount()>>1)),k=Math.min(1,step/11);
@@ -127,7 +131,7 @@ function setRules(m,which){
 let rules;
 const D=()=>rules,level=i=>levels[vehicle][i],spin=()=>.55-.03*level(3);
 function save(){
- try{for(let [k,v] of Object.entries({bank,wallet:money,future:+unlocked,vehicle,owned,round,beaten,skywins:skyWins,figures,camera:follow?0:1,hat,best0:bests[0],best1:bests[1],best2:bests[2],mute:+muted,stars,boss:+boss,...Object.fromEntries(levels.map((l,i)=>['up'+i,+l.join('')]))}))localStorage.setItem('supercar_'+k,v)}
+ try{for(let [k,v] of Object.entries({bank,wallet:money,future:+unlocked,shipParts,cityIndex,champion:+champion,vehicle,owned,round,beaten,skywins:skyWins,figures,camera:follow?0:1,hat,best0:bests[0],best1:bests[1],best2:bests[2],mute:+muted,stars,boss:+boss,...Object.fromEntries(levels.map((l,i)=>['up'+i,+l.join('')]))}))localStorage.setItem('supercar_'+k,v)}
  catch{saved=false}
  $('cash').textContent=money.toLocaleString('sv-SE')+' kr'+(saved?'':' • sparas ej');
  $('sky').disabled=!unlocked;
@@ -151,7 +155,7 @@ function win(n,s){money+=n;save();coin();message(s+'  +'+n.toLocaleString('sv-SE
 let lastRamp='',mode='menu',paused=false,p,opponents,laps,police,stage,x,y,a,clock,drift,storm,shield,goal,hunt,dist,signal,traffic,light,chase,gap,nextCar,patrol,oils=[],event=FREE;
 const fingers=new Map();
 let cam=0;
-function playing(on){$('spaceActions').hidden=!on||!['city','plane','space','planet'].includes(mode);$('dropcar').hidden=mode!=='plane';$('special').hidden=mode==='city';$('special').textContent=mode==='plane'?'✈️ Landa / parkera':mode==='space'?'🪐 Landa':'🚀 Till rymden';for(let id of ['bank','garage','help','home'])$(id).hidden=on;$('pause').hidden=!on}
+function playing(on){$('spaceActions').hidden=!on||mode==='sky';$('galaxy').hidden=!['city','plane','space','planet','final'].includes(mode);$('ultra').hidden=!['city','race','planet','space','final'].includes(mode);$('cityshop').hidden=!['city','planet'].includes(mode);$('dropcar').hidden=mode!=='plane';$('special').hidden=!['plane','space','planet'].includes(mode);$('special').textContent=mode==='plane'?'✈️ Landa / parkera':mode==='space'?'🪐 Landa':'🚀 Till rymden';for(let id of ['bank','garage','help','home'])$(id).hidden=on;$('pause').hidden=!on}
 let arrows={},steer=0,gas=false,brake=false,turbo=false;
 // Ljud. Allt skapas i webbläsaren, inga ljudfiler behövs.
 let ac=null,engine,siren1;
@@ -282,6 +286,7 @@ function siren(x,y,angle,rainbow=true,tank=false){
  g.restore()
 }
 function start(m,n=4,which=FREE){
+ ultraTime=0;ultraCharge=1;shipShield=0;
  release();$('fly').innerHTML='◀<br>VOLT';galaxTime=galaxCool=0;airCop=null;event=which;world=m==='race'?worldOf(round):WORLDS[0];setRules(m,which);oils=which.oil.map(([at,lane])=>({at,lane}));lastRamp='';mode=m;laps=n;clock=0;paused=false;
  $('menu').hidden=true;$('panel').hidden=true;
  p={ready:0,again:false,crashes:0,double:false,slip:0,glideX:0,paid:money+bank,took:[],boosting:false,fuel:1,empty:false,wait:m==='race'?2.4:0,hearts:D().hearts,volts:0,bump:0,safe:0,count:0,speed:0,progress:0,lane:0,air:0,z:0,roll:0,glide:false};
@@ -290,7 +295,7 @@ function start(m,n=4,which=FREE){
  dist=chase=nextCar=0;signal=375;traffic=[{x:134,d:170,v:66},{x:306,d:290,v:79}];gap=0;light=true;
  $('turbo').disabled=$('fly').disabled=m==='sky';
  $('party').innerHTML='';playing(true);cam=0;
- if(['plane','space','planet'].includes(m)){initGalaxy(m);return}tell(m==='sky'?'Stanna på rött! Kör på grönt!':m==='city'?'Kör till den blå rampen!':which.boss?raceName(which)+': '+world.say[0]:'Kör om alla! Ta blixtarna!')
+ if(m==='final'){initFinal();return}if(['plane','space','planet'].includes(m)){initGalaxy(m);return}tell(m==='sky'?'Stanna på rött! Kör på grönt!':m==='city'?'Kör till den blå rampen!':which.boss?raceName(which)+': '+world.say[0]:'Kör om alla! Ta blixtarna!')
 }
 function jump(t,glide){Object.assign(p,{air:t,duration:t,glide,roll:0,count:0});tone(240,720,.3,'sine',.09);p.again=false;if(p.ready>0){p.ready=0;volt()}}
 function flight(dt){
@@ -325,14 +330,14 @@ function race(dt){
 
  for(let i=0;i<BOLTS.length;i++){
  let [at,lane]=BOLTS[i];
- if(Math.floor(old-at)<Math.floor(p.progress-at)&&!p.air&&Math.abs(p.lane-lane)<13){p.fuel=Math.min(1,p.fuel+.35);p.took[i]=Math.floor(p.progress);tone(620,1500,.18,'triangle',.09)}
+ if(Math.floor(old-at)<Math.floor(p.progress-at)&&!p.air&&Math.abs(p.lane-lane)<13){p.fuel=Math.min(1,p.fuel+.35);p.took[i]=Math.floor(p.progress);ultraCharge=Math.min(1,ultraCharge+.34);tone(620,1500,.18,'triangle',.09)}
  }
  for(let o of oils){
  // Snöbollar rullar bakåt mot dig. Lava på banan är bara farlig när den glöder.
  if(o.roll)o.at-=o.roll*dt;if(o.life)o.life-=dt;
  let was=o.near,near=o.near=((o.at-p.progress+.5)%1+1)%1-.5;
  if(!(was>0&&was<.12&&near<=0)||p.air||p.slip||Math.abs(p.lane-o.lane)>=14||!hot(o))continue;
- if(vehicle===world.car){message(world.immune);continue}
+ if(ultraTime){o.life=0;message('ULTRA! Hindret försvann!');continue}if(vehicle===world.car){message(world.immune);continue}
  p.slip=.7;p.speed*=Math.max(D().crash,.6+.05*level(2));p.crashes++;tone(700,120,.5,'sine',.1);message(world.oops)
  }
  oils=oils.filter(o=>o.life===undefined||o.life>0);
@@ -346,7 +351,7 @@ function race(dt){
  o.lane+=clamp(o.want-o.lane,-(o.boss?34:26)*dt,(o.boss?34:26)*dt);
  o.speed+=(o.pace*(o.burst>0?1.3:1)*(1+clamp(lead*.5,-.05,.07))-o.speed)*Math.min(1,dt*2);
  o.progress+=o.speed*dt/1250;
- if(!p.air&&!p.safe&&Math.abs(lead)<.026&&Math.abs(o.lane-p.lane)<(vehicle===1?12:18)){
+ if(!ultraTime&&!p.air&&!p.safe&&Math.abs(lead)<.026&&Math.abs(o.lane-p.lane)<(vehicle===1?12:18)){
  p.safe=.9;p.crashes++;crash();
  if(vehicle===3){o.speed*=.3;o.want=o.lane>p.lane?30:-30;p.speed*=.9;message('Lastbilen knuffar sig fram!')}
  else if(lead<0){p.speed*=Math.max(D().crash,.45+.05*level(2));o.speed*=1.05;message('Krock! Styr runt!')}
@@ -356,7 +361,7 @@ function race(dt){
  if((round>1||event===RACES[2]||event===FREE)&&!event.boss&&old<laps*.5&&p.progress>=laps*.5&&Math.random()<.8){patrol=p.progress-.14;p.patrolTime=0;tell('Polisen kommer! TURBO!')}
  if(patrol!==null){
  patrol+=cars[vehicle][1]*1.17*dt/1250;p.patrolTime+=dt;
- if(patrol>p.progress-.028){p.speed*=Math.max(.5,D().crash);patrol=null;p.crashes++;crash();message('Polisen hann ikapp!')}
+ if(patrol>p.progress-.028){if(ultraTime){patrol=null;message('ULTRA skyddar dig!')}else{p.speed*=Math.max(.5,D().crash);patrol=null;p.crashes++;crash();message('Polisen hann ikapp!')}}
  else if(p.patrolTime>4.5){patrol=null;win(500,'Du lurade polisen!')}
  }
  let rank=1+opponents.filter(o=>o.progress>p.progress).length;
@@ -498,7 +503,7 @@ function city(dt){
  let dx=x-grid(x),dy=y-grid(y);
  if(Math.abs(dx)>53&&Math.abs(dy)>53&&!p.air)p.speed*=Math.pow(.984,dt*60);
  p.bump=Math.max(0,p.bump-dt);
- if(!p.air&&vehicle!==2){
+ if(!p.air&&vehicle!==2&&!ultraTime){
  let o={x,y},hit=house(o,13,dt);x=o.x;y=o.y;
  if(hit){
  let into=Math.max(0,-(hit[0]*Math.sin(a)-hit[1]*Math.cos(a)));
@@ -544,7 +549,7 @@ function city(dt){
  o.a=Math.atan2(u,-v);
  let step=(storm&&r<240?-280:[132,111,135,88,105][o.k])*dt;
  o.x+=u/r*step;o.y+=v/r*step;house(o,13,dt);
- if(r<32&&!shield&&!p.air&&!storm){p.speed*=Math.max(.65,D().crash);shield=1.6;crash();o.x-=u/r*110;o.y-=v/r*110}
+ if(r<32&&!shield&&!p.air&&!storm&&!ultraTime){p.speed*=Math.max(.65,D().crash);shield=1.6;crash();o.x-=u/r*110;o.y-=v/r*110}
  }
  police=police.filter(o=>Math.hypot(o.x-x,o.y-y)<650);
  $('lap').textContent=stage===5?'Portal öppen':'Uppdrag '+[1,1,2,3,4][stage]+' av 4';
@@ -559,7 +564,7 @@ function drawCity(){
  rect(i-63,j-63,420,420,'#a1abbc');
  rect(i-58,j-58,420,116,'#34445c');rect(i-58,j-58,116,420,'#34445c');
  for(let n=70;n<355;n+=36){rect(i-1,j+n,3,18,'#ffdc84');rect(i+n,j-1,18,3,'#ffdc84')}
- rect(i+63,j+63,294,294,'#21806b');
+ rect(i+63,j+63,294,294,CITY_LIST[cityIndex].color);
  for(let u of [81,224])for(let v of [81,224]){
  let X=i+u,Y=j+v;
  rect(X+7,Y+11,111,109,'#154b53');rect(X,Y,111,109,'#576782');
@@ -569,7 +574,7 @@ function drawCity(){
  }
  rect(i-50,j+189,100,42,'#46f3ff');label('GLIDER',i,j+217,20,'#09233d');
  }
- rect(-52,47,104,50,'#18213b');label('♟ BANK ♟',0,80,18,'#ffdc56');
+ rect(-52,47,104,50,'#18213b');label('♟ BANK ♟',0,80,18,'#ffdc56');rect(-110,-80,70,62,'#422a80');label('🛒',-75,-40,28);
  if(goal){
  let [u,v]=goal;
  if(stage===3){g.save();g.translate(u,v);g.rotate(-turn);rect(-28,-28,56,56,'#ffbb15');label('🎁',0,16,44,'#392047');g.restore()}
@@ -673,7 +678,7 @@ function release(){
  gas=turbo=brake=false;steer=0;arrows={};fingers.clear();$('wheel').style.transform='';
  for(let el of document.querySelectorAll('.pressed'))el.classList.remove('pressed')
 }
-function menu(title='SUPERCAR 7',result=boss?'Nivå '+round+'. Hur långt kommer du?':'Vinn lopp. Bygg bilen. Slå bossen!'){
+function menu(title='SUPERCAR 8',result=champion?'🏆 GALAXMÄSTARE!':shipReady()?'Rymdskeppet klart! Upptäck galaxen.':'Bygg rymdskeppet: '+partCount()+' av 4 delar'){
  release();paused=false;mode='menu';playing(false);$('menu').hidden=false;$('panel').hidden=true;
  $('title').textContent=title;$('result').textContent=result;
  $('lap').textContent='S & E';$('rank').textContent='';$('speed').textContent='';
@@ -715,11 +720,11 @@ $('help').onclick=()=>{
  $('read').onclick=()=>say(HOW.map(q=>q[1]).join(' '))
 };
 $('back').onclick=()=>{$('panel').hidden=true;paused=false;release()};
-$('home').onclick=()=>menu();$('city').onclick=()=>start('city');$('pause').onclick=pausePanel;
+$('home').onclick=()=>menu();$('city').onclick=cityMenu;$('pause').onclick=pausePanel;
 $('career').onclick=career;
 $('sky').onclick=()=>{if(unlocked)start('sky')};
 function volt(){
- if(!p||mode==='menu'||paused||mode==='sky')return;if(['plane','space','planet'].includes(mode)){specialGalaxy();return}
+ if(!p||mode==='menu'||paused||mode==='sky'||mode==='final')return;if(['plane','space','planet'].includes(mode)){specialGalaxy();return}
  if(p.air){if(p.roll)p.again=true;else{p.roll=.01;tone(320,980,.35,'triangle',.08)}}
  else{p.ready=[.7,.45,.3][D().soft];message('Gör volten när du hoppar!')}
 }
@@ -771,7 +776,7 @@ for(let id of ['wheel']){
 }
 document.onkeydown=document.onkeyup=e=>{
  let id={ArrowLeft:'wheel',ArrowRight:'wheel',ArrowUp:'gas',ArrowDown:'brake',KeyT:'turbo',Space:'fly'}[e.code];
- if(e.code==='KeyG'&&e.type==='keydown'&&!e.repeat){activateGalaxy();return}if(!id||paused||mode==='menu')return;e.preventDefault();
+ if(e.code==='KeyU'&&e.type==='keydown'&&!e.repeat){activateUltra();return}if(e.code==='KeyG'&&e.type==='keydown'&&!e.repeat){activateGalaxy();return}if(!id||paused||mode==='menu')return;e.preventDefault();
  let v=e.type==='keyup'?0:e.code==='ArrowLeft'?-1:1;
  if(id==='wheel'){arrows[e.code]=v;v=v||arrows.ArrowLeft||arrows.ArrowRight||0}
  if(id==='fly'&&v){if(!e.repeat)volt()}else input(id,v)
@@ -791,8 +796,8 @@ function initGalaxy(m){
 }
 function nearestPlanet(){return planets.map((q,i)=>({i,d:Math.hypot(x-q.x,y-q.y)})).sort((a,b)=>a.d-b.d)[0]}
 function activateGalaxy(){
- if(paused||!['city','plane','space','planet'].includes(mode)||galaxCool>0)return;
- galaxTime=.5;galaxCool=5;galaxCount++;
+ if(paused||!['city','plane','space','planet','final'].includes(mode)||galaxCool>0)return;
+ galaxTime=.5;galaxCool=(mode==='space'||mode==='final')&&(shipParts&8)?2.5:5;galaxCount++;
  if(mode==='city'||mode==='planet')jump(1.7,true);else {airCop=null;parked=false}
  tell('GALAXBOOST! Ett varv runt jorden på en halv sekund!');tone(160,1500,.5,'triangle',.13)
 }
@@ -819,12 +824,12 @@ function pursueAir(dt){
  if(!airCop)airCop={x:x+260,y:y+170,a:0};
  let u=x-airCop.x,v=y-airCop.y,r=Math.hypot(u,v)||1;airCop.a=Math.atan2(u,-v);
  let speed=mode==='space'?160:125;airCop.x+=u/r*speed*dt;airCop.y+=v/r*speed*dt;
- if(r<35&&!galaxTime){p.speed*=.65;airCop=null;message(mode==='space'?'Rymdpolisen hann ikapp!':'Polishelikoptern hann ikapp!')}
+ if(r<35&&!galaxTime&&!ultraTime){if(mode==='space'&&(shipParts&4)&&!shipShield){shipShield=12;message('Energiskölden skyddade skeppet!')}else{p.speed*=.65;message(mode==='space'?'Rymdpolisen hann ikapp!':'Polishelikoptern hann ikapp!')}airCop=null}
 }
 function cityGalaxy(dt){if(mode!=='city')return;galaxyTimer(dt);pursueAir(dt);if(galaxTime){p.speed=430;p.z=50}}
 function drawCityGalaxy(){if(airCop){let dx=airCop.x-x,dy=airCop.y-y,t=follow?-cam:0;label('🚁',220+(dx*Math.cos(t)-dy*Math.sin(t))*.68,(follow?300:248)+(dx*Math.sin(t)+dy*Math.cos(t))*.68,30)}if(galaxTime)galaxOverlay()}
 function galaxyTick(dt){
- galaxyTimer(dt);if(!parked){a+=steer*2.7*dt;let speed=galaxTime?820:p.speed*(mode==='space'?1.5:1);x+=Math.sin(a)*speed*dt;y-=Math.cos(a)*speed*dt}
+ galaxyTimer(dt);shipShield=Math.max(0,shipShield-dt);if(!parked){a+=steer*2.7*dt*(mode==='space'&&(shipParts&2)?1.22:1);let speed=galaxTime?820:p.speed*(mode==='space'?1.5*(shipParts&1?1.22:1):1);x+=Math.sin(a)*speed*dt;y-=Math.cos(a)*speed*dt}
  if(mode==='plane'&&parked)p.speed=0;
  x=clamp(x,-2400,2400);y=clamp(y,-2400,2400);
  if(mode!=='planet'&&!parked)pursueAir(dt);
@@ -854,10 +859,96 @@ function drawGalaxy(){
  if(!planetFound){rect(planetPrize[0]-22,planetPrize[1]-22,44,44,'#ffd847');label('🎁',...planetPrize,32)}
  }
  if(airCop){if(mode==='plane'){label('🚁',airCop.x,airCop.y,43);ring(airCop.x,airCop.y,27,clock%1<.5?'#ff365a':'#28c5ff',4)}else craft(airCop.x,airCop.y,airCop.a,true,true)}
- if(mode==='planet')car(x,y,a,null,true,p.z,p.roll,p.glide,vehicle);else craft(x,y,a,mode==='space');
+ if(mode==='planet')car(x,y,a,null,true,p.z,p.roll,p.glide,vehicle);else {if(mode==='space'&&shipReady())rainbowDisk(x,y,54);craft(x,y,a,mode==='space')}
  g.restore();if(galaxTime)galaxOverlay();
  let target=mode==='space'?planets[nearestPlanet().i]:mode==='plane'?{x:0,y:0}:!planetFound?{x:planetPrize[0],y:planetPrize[1]}:null;
  if(target){let ang=Math.atan2(target.x-x,-(target.y-y));g.save();g.translate(220,240);g.rotate(ang);label('▲',0,-105,28,'#ffe168');g.restore()}
+}
+// Adventure campaign: shops, permanent ship build, Ultra, and three final challenges.
+function adventure(){
+ let ready=shipReady(),count=partCount(),pc=planetCount();
+ panel('<h2>Vägen till galaxen</h2><p><strong>'+ (champion?'🏆 Du är Galaxmästare!':ready?'🚀 Rymdskeppet är färdigt!':'Bygg ditt eget mästerskepp')+'</strong></p><div class="bar"><i style="width:'+count*25+'%"></i></div><p>'+count+' / 4 delar · '+pc+' / 3 planetbilar</p><button class="primary" id="advRace">🏁 1. Vinn lopp och tjäna pengar</button><button id="advCity">🛒 2. Besök städer och köp delar</button><button id="advShip">🔧 3. Bygg rymdskeppet</button><button id="advSpace">🌌 4. Utforska planeterna</button><button id="advFinal">'+(ready&&pc===3?'🏆 5. Omöjliga galaxen':'🔒 5. Omöjliga galaxen')+'</button><p id="advNote"></p>');
+ $('advRace').onclick=career;$('advCity').onclick=cityMenu;$('advShip').onclick=shipPanel;$('advSpace').onclick=()=>start('space');
+ $('advFinal').onclick=()=>{if(shipReady()&&planetCount()===3)start('final');else $('advNote').textContent='Bygg alla fyra delar och hitta de tre planetbilarna först!'};
+}
+$('adventure').onclick=adventure;
+function cityMenu(){
+ panel('<h2>Städer & affärer</h2><p>Vinn bossar för att låsa upp nya städer.</p>'+CITY_LIST.map((c,i)=>'<button id="visit'+i+'">'+(beaten>=c.need?c.icon:'🔒')+' '+c.name+'<small>'+ (beaten>=c.need?'Kör fritt eller besök affären':'Slå bossen i nivå '+c.need)+'</small></button>').join('')+'<p id="cityNote"></p>');
+ CITY_LIST.forEach((c,i)=>$('visit'+i).onclick=()=>{if(beaten<c.need){$('cityNote').textContent='Slå bossen i nivå '+c.need+' först!';return}cityIndex=i;save();cityVisit()});
+}
+function cityVisit(){
+ let c=CITY_LIST[cityIndex];panel('<h2>'+c.icon+' '+c.name+'</h2><button class="primary" id="drivecity">Kör fritt</button><button id="visitshop">🛒 Affär</button><button id="cityrace">🏁 Tävlingar</button><button id="othercities">Alla städer</button>');
+ $('drivecity').onclick=()=>start('city');$('visitshop').onclick=shopCity;$('cityrace').onclick=career;$('othercities').onclick=cityMenu;
+}
+function shopCity(){
+ let c=CITY_LIST[cityIndex],planet=mode==='planet',inGame=mode!=='menu';
+ panel('<h2>🛒 '+(planet?planets[planetIndex].name:c.name)+'</h2><p>Du har '+kr(money+bank)+'</p>'+ (planet?'<button id="shopboost">⚡ Ladda Ultra · 500 kr</button>':c.parts.map(i=>'<button id="buyship'+i+'">'+(shipParts>>i&1?'✓ ':'')+SHIP_PARTS[i][0]+'<small>'+(shipParts>>i&1?'Monterad':kr(SHIP_PARTS[i][1]))+' · '+SHIP_PARTS[i][2]+'</small></button>').join(''))+'<p id="shopmsg"></p>'+(!inGame?'<button id="shopship">🚀 Rymdskeppsbygget</button>':''));
+ if(planet){$('shopboost').onclick=()=>{if(ultraCharge>=1){$('shopmsg').textContent='Ultra är redan full!';return}if(pay(500)){ultraCharge=1;shopCity();$('shopmsg').textContent='Ultra laddad!'}else $('shopmsg').textContent='Du behöver 500 kr.'}}
+ else c.parts.forEach(i=>$('buyship'+i).onclick=()=>{
+ if(beaten<c.need){$('shopmsg').textContent='Staden är låst!';return}if(shipParts>>i&1){$('shopmsg').textContent='Redan monterad!';return}
+ if(!pay(SHIP_PARTS[i][1])){$('shopmsg').textContent='Du behöver '+kr(SHIP_PARTS[i][1]-money-bank)+' till.';return}
+ shipParts|=1<<i;save();shopCity();$('shopmsg').textContent=shipReady()?'🚀 Rymdskeppet är färdigt!':'Del monterad! '+partCount()+'/4';
+ });
+ if(!inGame)$('shopship').onclick=shipPanel;
+}
+$('cityshop').onclick=shopCity;
+function shipPanel(){
+ panel('<h2>🚀 Bygg rymdskeppet</h2><div class="big">'+(shipReady()?'🌈🚀':'🔧🚀')+'</div><p>'+partCount()+' av 4 delar monterade</p>'+SHIP_PARTS.map(([n,p],i)=>'<p class="tight">'+(shipParts>>i&1?'✅':'○')+' '+n+' · '+(shipParts>>i&1?'klar':kr(p))+'</p>').join('')+'<button id="shipshops">🛒 Hitta delar i städerna</button>'+(shipReady()?'<button class="primary" id="shiplaunch">🚀 Flyg ditt mästerskepp</button>':'')+'<button id="shipadv">Äventyret</button>');
+ $('shipshops').onclick=cityMenu;$('shipadv').onclick=adventure;if(shipReady())$('shiplaunch').onclick=()=>start('space');
+}
+function activateUltra(){
+ if(paused||!['city','race','planet','space','final'].includes(mode)||ultraCharge<.99999||ultraTime>0||p.wait)return;
+ ultraCharge=0;ultraTime=10;p.slip=0;p.safe=10;message('🔥 ULTRA! Stellans superkraft!');tone(160,850,.55,'triangle',.13)
+}
+$('ultra').onclick=activateUltra;
+function updateUltra(dt){
+ ultraTime=Math.max(0,ultraTime-dt/D().time);if(!ultraTime)ultraCharge=Math.min(1,ultraCharge+dt/24);
+ $('ultra').disabled=ultraTime>0||ultraCharge<.99999||p.wait>0;
+ $('ultra').textContent=ultraTime?'🔥 ULTRA '+Math.ceil(ultraTime)+' s':ultraCharge>=.99999?'🔥 ULTRA':'🔥 '+Math.floor(ultraCharge*100)+'%';
+}
+function drawUltra(){
+ let yy=mode==='city'?(follow?300:248):mode==='race'?(follow?300:235):240;
+ if(mode==='race'&&!follow){let q=point(p.progress,p.lane);yy=q.y;g.save();g.translate(q.x-220,0)}else g.save();
+ for(let i=0;i<5;i++)label('🔥',196+i*12,yy+22+Math.sin(clock*20+i)*8,22);
+ g.save();g.translate(220,yy);g.rotate(mode==='city'?a+(follow?-cam:0):mode==='race'?0:a);
+ for(let d of [-1,1]){rect(d*24-3,-35,6,63,'#fff7cb');rect(d*24-7,-3,14,5,'#ffbf35')}
+ g.restore();g.restore()
+}
+const FINAL_NAMES=['Kosmiska portarna','Stjärnstormen','Omöjliga galaxen'];
+const FINAL_LIMIT=[65,55,48];
+function finalPoints(){let n=6+finalStage*2,r=360+finalStage*85;return Array.from({length:n},(_,i)=>({x:Math.sin(i*TAU/n)*r,y:-Math.cos(i*TAU/n)*r}))}
+function initFinal(){
+ x=y=a=0;finalStage=finalGate=finalElapsed=finalHits=finalLoop=0;finalHealth=3;
+ galaxTime=galaxCool=0;airCop=null;finalHazards=[];tell('Kör genom alla lysande portar! Ultra skyddar mot meteorer.')
+}
+function finalReset(){
+ x=y=a=0;finalGate=finalElapsed=finalLoop=0;finalHealth=3;finalHazards=[];shipShield=0;p.speed=0;airCop=null;ultraCharge=1;
+}
+function finalFail(){menu('NÄSTAN!','Försök igen – Ultra hjälper!');panel('<h2>Försök igen!</h2><p>Du nådde '+FINAL_NAMES[finalStage]+'.</p><button class="primary" id="finalRetry">🔁 Nytt försök</button><button id="finalAdv">Äventyret</button>');$('finalRetry').onclick=()=>start('final');$('finalAdv').onclick=adventure}
+function finalTick(dt){
+ galaxyTimer(dt);shipShield=Math.max(0,shipShield-dt);finalElapsed+=dt;let pts=finalPoints(),q=pts[finalGate];
+ if(finalLoop>0){finalLoop=Math.max(0,finalLoop-dt);if(!finalLoop){champion=true;win(30000,'GALAXMÄSTARE!');menu('GALAXMÄSTARE!','Du klarade Omöjliga galaxen!');party(['🏆','🌈','🚀']);adventure()}return}
+ a+=steer*2.9*dt;let v=p.speed*1.3*(galaxTime?1.6:1);x=clamp(x+Math.sin(a)*v*dt,-1800,1800);y=clamp(y-Math.cos(a)*v*dt,-1800,1800);
+ if(q&&Math.hypot(x-q.x,y-q.y)<60){
+ finalGate++;ultraCharge=Math.min(1,ultraCharge+.4);tone(620,1300,.2,'triangle',.08);
+ if(finalGate===pts.length){if(finalStage===2){finalLoop=2.8;release();tell('SISTA LOOPEN!');return}finalStage++;finalReset();tell(FINAL_NAMES[finalStage]);return}
+ }
+ let want=3+finalStage*3;
+ if(finalHazards.length<want){let i=finalHazards.length,theta=i*2.4+finalStage*.8;finalHazards.push({x:Math.sin(theta)*320,y:Math.cos(theta)*320+80,hit:0})}
+ for(let h of finalHazards){h.hit=Math.max(0,h.hit-dt);let u=x-h.x,v=y-h.y,r=Math.hypot(u,v)||1;h.x+=u/r*(30+finalStage*35)*dt;h.y+=v/r*(30+finalStage*35)*dt;
+ if(r<37&&!h.hit){h.hit=1.5;if(ultraTime){h.x-=u/r*250;h.y-=v/r*250;message('ULTRA krossade meteoren!')}else if((shipParts&4)&&!shipShield){shipShield=12;h.x-=u/r*180;h.y-=v/r*180;message('Energiskölden räddade dig!')}else{finalHealth--;finalHits++;p.speed*=.5;h.x-=u/r*180;h.y-=v/r*180;crash()}}}
+ if(finalElapsed>FINAL_LIMIT[finalStage]||finalHealth<=0){finalFail();return}
+ $('lap').textContent='Nivå '+(finalStage+1)+'/3 · '+finalGate+'/'+pts.length;
+ $('rank').textContent='❤️ '+finalHealth+' · '+Math.ceil(FINAL_LIMIT[finalStage]-finalElapsed)+' s';
+}
+function drawFinal(){
+ rect(0,0,440,480,'#0b0925');for(let i=0;i<85;i++)label('✦',((i*71-x*.2)%440+440)%440,((i*131-y*.2)%480+480)%480,10,'hsl('+i*57+' 90% 80%)');
+ if(finalLoop){let angle=TAU*(1-finalLoop/2.8);rainbowDisk(220,230,135);craft(220+135*Math.sin(angle),230-135*Math.cos(angle),angle+Math.PI/2,true);label('SISTA LOOPINGEN!',220,62,23);return}
+ let pts=finalPoints();g.save();g.translate(220,240);g.scale(.68,.68);g.translate(-x,-y);
+ for(let i=0;i<pts.length;i++){let q=pts[i];ring(q.x,q.y,48,i===finalGate?'#ffe76c':i<finalGate?'#36cd92':'#664fb1',7);label(i<finalGate?'✓':i+1,q.x,q.y+8,26)}
+ for(let h of finalHazards){label('☄️',h.x,h.y,37)}
+ craft(x,y,a,true);g.restore();let q=pts[finalGate];if(q){g.save();g.translate(220,240);g.rotate(Math.atan2(q.x-x,y-q.y));label('▲',0,-105,28,'#ffe168');g.restore()}
+ label(FINAL_NAMES[finalStage],220,28,21);if(galaxTime)galaxOverlay()
 }
 function tick(dt){
  clock+=dt;if(mode==='menu')return;
@@ -867,9 +958,9 @@ function tick(dt){
  p.fuel=clamp(p.fuel+(p.boosting?-dt/(2.5*(1+.18*level(1))*(vehicle===4?1.35:1)):dt/(mode==='race'?14:7)),0,1);
  if(!p.fuel)p.empty=true;else if(p.fuel>.3)p.empty=false;
  $('turbo').style.setProperty('--t',Math.round(p.fuel*100)+'%');
- let max=mode==='sky'?196*(1+.01*level(0)):cars[vehicle][1]*(1+.03*level(0))*(mode==='city' ? 0.53 : 1)*(p.boosting?1.55:1)*(mode==='city'?1-.35*Math.min(1,drift):1);
+ updateUltra(dt);let max=mode==='sky'?196*(1+.01*level(0)):cars[vehicle][1]*(1+.03*level(0))*(mode==='city' ? 0.53 : 1)*(p.boosting?1.55:1)*(mode==='city'?1-.35*Math.min(1,drift):1)*(ultraTime?1.32:1);
  p.speed+=((go&&!brake?max:0)-p.speed)*Math.min(1,dt*(brake?10:go?2:1.55));
- if(mode==='city'){city(dt);cityGalaxy(dt)}else if(mode==='sky')sky(dt);else if(['plane','space','planet'].includes(mode))galaxyTick(dt);else race(dt);
+ if(mode==='city'){city(dt);cityGalaxy(dt)}else if(mode==='sky')sky(dt);else if(mode==='final')finalTick(dt);else if(['plane','space','planet'].includes(mode))galaxyTick(dt);else race(dt);
  flight(dt);if(mode!=='menu')$('speed').textContent=Math.round(p.speed)+' km/h'
 }
 let last=0;
@@ -877,7 +968,7 @@ function frame(t){
  let dt=Math.min(.05,(t-last)/1000);last=t;
  if(!paused){
  tick(dt*(mode==='menu'?1:D().time));
- if(mode==='city'){drawCity();drawCityGalaxy()}else if(mode==='race')drawRace();else if(['plane','space','planet'].includes(mode))drawGalaxy();else drawSky(mode==='menu')
+ if(mode==='city'){drawCity();drawCityGalaxy()}else if(mode==='race')drawRace();else if(mode==='final')drawFinal();else if(['plane','space','planet'].includes(mode))drawGalaxy();else drawSky(mode==='menu');if(ultraTime&&mode!=='menu')drawUltra()
  }
  sound();
  requestAnimationFrame(frame)

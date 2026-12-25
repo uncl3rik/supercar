@@ -1,4 +1,4 @@
-# Supercar 6 • Framtidsvärlden
+# Supercar 8 – Vägen till galaxen
 
 Speldesign av S & E. Hela spelet finns i `index.html`. Inga paket, externa resurser, API-nycklar eller byggsteg behövs.
 
@@ -58,3 +58,11 @@ Regnbågsbilen är gratis. Lastbilen kostar 15 000, monstertrucken 30 000 och mo
 ## Test
 
 Kör `node test.cjs` i mappen med Node.js. Testet kör spelets faktiska JavaScript med simulerade kontroller, lagring och rityta. Det kontrollerar uppdrag, portal, trafikljus, jakt, lopp, tornado och sparande. Testa även skärmens layout och flera samtidiga fingrar på den mobil ni ska använda.
+
+
+## Supercar 8 – nya äventyret
+- Tävla, vinn bossar och lås upp tre städer med affärer för fyra skeppsdelar.
+- Rymdmotor, vingar, sköld och galaxkärna ger verkliga fördelar. Gratis raket finns kvar för utforskning.
+- Hitta alla tre planetbilar och bygg skeppet för att öppna Omöjliga galaxen: tre utmaningar och sista loopingen.
+- Ultra (U på tangentbordet): tio sekunders superkraft, ökad fart och skydd. Blixtar och tid laddar Ultra.
+- Kör `node test.cjs` för automatiska tester.
